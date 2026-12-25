@@ -69,10 +69,10 @@
  .two .opts{padding-top:12px}.two .opts [role=option]{padding:8px;margin:0 -8px}.two .opts b{font-size:14px;line-height:24px}.two .opts span{line-height:24px}
  .ans{padding-top:20px}
 }
-/* 别的页的搜索浮层：和首页同一条搜索栏，盖在当前页上面。搜索栏留在最上面，结果在里面滚。手机上铺满一屏 */
+/* 别的页的搜索浮层：和首页同一条搜索栏，盖在当前页上面。搜索栏留在最上面，结果在里面滚。手机上左右铺满，顶上留一条；空着时只有一小块，看得见还在原来那页 */
 .seek{width:min(1288px,100vw - 64px);max-width:none;max-height:calc(100dvh - 88px);margin:56px auto auto;padding:0 40px 40px;border-radius:12px;box-shadow:0 0 0 .5px var(--mid),0 16px 48px rgb(0 0 0/.16);overflow:auto;overscroll-behavior:contain}.seek::backdrop{overflow:hidden;overscroll-behavior:contain}
 .seek .ask{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:16px}.seek .no{align-self:flex-end;height:40px;margin:0 0 20px 16px;color:var(--mid);font-size:14px}.seek .no:hover{color:var(--ink)}.seek .two{grid-template-columns:272px minmax(0,1fr);gap:0 40px}
 @media (max-width:767px){
- .seek{width:100vw;height:100dvh;max-height:none;margin:0;padding:0 16px calc(24px + env(safe-area-inset-bottom));border-radius:0;box-shadow:none}
+ .seek{width:100vw;max-height:calc(100dvh - 48px);margin:48px 0 auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));box-shadow:none}
  .seek .ask{padding-top:8px}.seek .no{margin:0 0 12px 12px}.seek .line .x{margin-right:0}
 }
