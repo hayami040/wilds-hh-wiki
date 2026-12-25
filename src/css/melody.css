@@ -1,0 +1,45 @@
+/* 旋律页：一首两层。第一层对齐到表头：名字、效果、叠加后、三档时间。
+   第二层从“效果”那条竖线开始用到最右边：谱子和笛名横着铺两列。第二列故意不对着“叠加后”，对齐了会被读成叠加后要用那几把笛吹。
+   一首之内 4 到 8，首和首 24，组和组 48 */
+.for{padding-top:24px}.for a{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:.5px}
+.mel{--n:208px;--g:24px;--t:240px;--c:var(--n) 336px minmax(0,1fr) var(--t);font-size:16px;line-height:24px}
+.rh,.row{display:grid;grid-template-columns:var(--c);column-gap:var(--g);align-items:baseline}
+.rh{position:sticky;top:calc(var(--top) + var(--bar) - 1px);z-index:5;background:var(--paper);align-items:end;padding:12px 0 8px;font-size:12px;line-height:16px;color:var(--mid);box-shadow:0 .5px 0 var(--line),-24px 0 0 var(--paper)}
+.mel .t{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;justify-content:stretch}
+.rh b{grid-column:1/-1;font-weight:400;padding-bottom:4px}.rh i{font-style:normal;white-space:nowrap}
+.grp{margin:48px 0 16px}.rh+.grp{margin-top:32px}.rh+.row{margin-top:24px}
+.mel .row{scroll-margin-top:calc(var(--top) + var(--bar) + 80px)}.row+.row{margin-top:24px}
+/* 箭头挂在版心左边，名字和页名、表头、组名对齐到同一条线；吸顶的筛选条和表头往左多盖 24px，箭头从底下滚过去时不露出来。
+   表头往上收 1px：筛选条的高是 60.5，取整以后中间会漏半像素 */
+.mel :is(h3,.ex){font-size:inherit;line-height:inherit}.c1{margin-left:-20px}.mel .ex>span:first-of-type{align-self:baseline}.rt{display:none}
+[data-page=melody] .fb{box-shadow:-24px 0 0 var(--paper)}
+.c4{font-size:14px;line-height:20px}.c4 dt,.mel .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.c4 i{font-style:normal;display:inline-block;min-width:3ch;text-align:right}
+.c5{grid-column:2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--g);padding-top:4px;font-size:14px}
+.c5 li{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:16px;align-items:baseline}.c5 li:has(.or){grid-template-columns:auto minmax(0,1fr)}.mel .sc{min-width:0}.mel .or{margin:0 8px 0 -4px}
+.mel .wh{line-height:20px;padding:2px 0}.mel .wh>span{display:inline-block}.for a{white-space:nowrap}   /* 换行只换在顿号后面，不拆笛名 */
+.row .full{grid-column:2/-1;padding-top:4px;line-height:28px}
+/* 筛到一组音色：每首只剩一条谱子，挪到名字右边。名字、谱子、时间的位置都和长列表一样 */
+.mel.one{--c:var(--n) 144px minmax(0,1.4fr) minmax(0,1fr) var(--t)}
+.one .c5{grid-area:1/2;display:block;padding:0;line-height:20px}.one .c5 li{display:block}.one .c2{grid-area:1/3}.one .c3{grid-area:1/4}.one .c4{grid-area:1/5}
+.rule{padding-top:64px}.rule p{max-width:40em;margin-top:12px;line-height:28px}
+@media (max-width:1099px){
+ .mel{--n:184px;--g:20px;--t:232px;--c:var(--n) minmax(0,1.3fr) minmax(0,1fr) var(--t);font-size:14px;line-height:20px}.mel .t{column-gap:16px}
+ .c5{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));line-height:24px}.row .full{font-size:16px;line-height:28px}
+ /* 筛到一组音色：放不下五列，“叠加后”写到效果下面一行 */
+ .mel.one{--c:var(--n) 144px minmax(0,1fr) var(--t)}.one .rh>:nth-child(4){display:none}.one .c3{grid-area:2/3}.one .c4{grid-area:1/4}.one .lb{position:static;width:auto;height:auto;clip-path:none;color:var(--mid);margin-right:8px}
+}
+/* 手机和竖着的平板：收起时只有名字、效果、叠加后，点哪里都能展开；展开才有时间和谱子 */
+@media (max-width:899px){
+ [data-page=melody] .fb{box-shadow:none}
+ .rh{display:none}.grp{margin:32px 0 12px}.rh+.grp{margin-top:24px}
+ .mel{font-size:16px;line-height:24px}.mel .row{display:flex;flex-wrap:wrap;column-gap:16px;position:relative;scroll-margin-top:calc(var(--top) + var(--bar) + 16px)}.row>*{flex:0 0 100%}.row+.row{margin-top:16px}
+ .c1{margin:0}.mel .ex{display:flex;align-items:baseline;width:100%}.mel .ex .chev{order:9;align-self:center;margin:0}.rt{display:inline;margin-left:auto;font-size:14px;font-weight:400}
+ .mel:is(.one,:not(.few)) .row:not(.open) .ex::after{content:"";position:absolute;inset:-8px 0}.c3 a{position:relative;z-index:1}
+ .c2,.c3{flex:0 1 auto;font-size:14px;line-height:20px}.mel .lb{position:static;width:auto;height:auto;clip-path:none;color:var(--mid);margin-right:8px}
+ .c3:empty,.c4:empty,.mel:not(.few) .row:not(.open) :is(.c4,.c5){display:none}
+ .c4{padding-top:8px}.mel .t{grid-template-columns:repeat(3,auto);justify-content:start;column-gap:24px}.c4 dt{position:static;width:auto;height:auto;clip-path:none;line-height:16px}.c4 i{min-width:0}
+ .c5{grid-template-columns:1fr;padding-top:8px}.row .full{padding-top:0;font-size:16px}
+ /* 筛到一组音色：谱子和名字同一行，靠右对齐成一列；时间点开再看 */
+ .one .row:not(.open) .c4,.one .rt{display:none}.one .c1{flex:1 0 auto}.one .c5{order:1;flex:0 0 138px;margin-left:auto;padding:0}.one .row::after{content:"";order:1;flex:0 0 100%}.one :is(.c2,.c3,.c4,.full){order:2}.mel.one .ex{width:auto}
+}

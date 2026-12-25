@@ -1,0 +1,21 @@
+// 24 个页面状态 × 15 种宽度：横向溢出、文字出界、挤出格子（能展开的全部展开）
+import { F, enc, sleep, all, pool } from './lib.mjs';
+// 靠这些选择器找要量的地方，页面结构变了只改这里。每一个在全部页面里至少要量到一次，一次都没量到就算不过，会写明是哪个
+const AREAS = ['header *', 'main *', 'footer *', 'dialog[open] *'], SKIP = '.vh,svg,[hidden]';                    // 量有没有跑出屏幕；SKIP 是不用量的
+const CELLS = ['.r1>*', '.row>*', '.rh>*', '.c5 li>*', '.ls li>*', '.sg li>*', '.fx :is(th,td)', '.kv dd', '.top3 dd', '.opts b'];                 // 量字有没有挤出自己的格子
+const OVER = '.over,.vh';                                                                             // 有意伸出格子的字、只给读屏软件听的字，不算
+const FOLD = '.full[hidden]', LINE = '.row,tbody', MORE = '.ex';                                      // 收着的内容、它所在的行、行里的展开按钮
+const SEEK = w => `document.querySelector('.find').click();{const q=document.querySelector('#q');q.value='${w}';q.dispatchEvent(new Event('input',{bubbles:true}))}`;      // 在内页打开搜索浮层，打几个字
+const t0 = Date.now(), bad = [], U = [['melody.html', SEEK('攻击')], ['horns.html', SEEK('听觉保护')], ['moves.html', SEEK('炽光笛')], ['ascendance.html', SEEK('叠加')], 'index.html', 'index.html?m=earplugs', 'index.html?m=wave', 'index.html?m=wind', 'index.html?h=omiltika-element', 'index.html?h=omiltika-raw', 'index.html?v=focus', 'index.html?v=encore', 'index.html?c=' + enc('紫红蓝'), 'index.html?q=' + enc('攻击'), 'index.html?q=' + enc('吹笛名人'), 'index.html?m=offset', 'melody.html', 'melody.html?c=' + enc('紫红蓝'), 'melody.html?c=' + enc('紫'), 'horns.html', 'horns.html?el=' + enc('火'), 'moves.html', 'ascendance.html', '404.html'], W = [320, 360, 375, 414, 480, 600, 767, 768, 900, 1099, 1100, 1239, 1240, 1440, 1920];
+const S = JSON.stringify, OPEN = `(()=>{const L=${all(FOLD)};for(const f of L){const b=f.closest(${S(LINE)})?.querySelector(${S(MORE)});if(!b)throw Error(${S(`收着的内容 ${FOLD}，在它的 ${LINE} 里找不到展开按钮 ${MORE}`)});b.click()}const n=${all(FOLD)}.length;if(n)throw Error('点了展开，还有 '+n+' 处收着');return L.length})()`;
+const CHECK = `(()=>{const r=[],vw=innerWidth,hit={},see=(L,f)=>{for(const s of L)for(const e of document.querySelectorAll(s)){hit[s]??=0;if(f(e,e.getBoundingClientRect())!==false)hit[s]++}};if(document.documentElement.scrollWidth>vw)r.push('整页横向溢出 '+(document.documentElement.scrollWidth-vw));
+see(${S(AREAS)},(e,b)=>{if(e.closest(${S(SKIP)})||!b.width||!b.height)return false;if(b.right>vw+1||b.left<-1)r.push('出界 '+e.tagName+'.'+e.className+' '+e.textContent.slice(0,16))});
+see(${S(CELLS)},(c,b)=>{if(!b.width||c.closest('[hidden]')||getComputedStyle(c).display==='inline')return false;let right=0,n;const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);while(n=w.nextNode()){if(!n.data.trim()||n.parentElement.closest(${S(OVER)}))continue;const g=document.createRange();g.selectNodeContents(n);right=Math.max(right,g.getBoundingClientRect().right)}if(!right)return false;if(right>b.right+2)r.push('挤出格子 '+c.className+' '+c.textContent.trim().slice(0,18)+' +'+Math.round(right-b.right))});return [[...new Set(r)].slice(0,6),hit]})()`;
+let n = 0, opened = 0; const hit = {};
+await pool(U, 5, async b => { const p = await b.page(); await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); return p; }, async (x, b, p) => {   // 量的是稳定以后的版面，过渡动画关掉
+  const [url, js] = [x].flat(), u = url + (js ? '＋搜索' : ''); try { await p.goto(F + url, 80); if (js) await p.eval(js); opened += await p.eval(OPEN); } catch (e) { bad.push(decodeURIComponent(u) + '：' + e.message.split('\n')[0]); return; }
+  for (const w of W) { await p.size(w, 900, { phone: w < 768 }); await p.eval('new Promise(r=>{setTimeout(r,400);requestAnimationFrame(()=>requestAnimationFrame(r))})'); const [r, h] = await p.eval(CHECK); n++; for (const s in h) hit[s] = (hit[s] || 0) + h[s]; if (r.length) bad.push(w + ' ' + decodeURIComponent(u) + '：' + r.join('；')); }
+});
+const lost = [...AREAS, ...CELLS].filter(s => !hit[s]).map(s => `选择器 ${s} ${s in hit ? '找得到东西，但都看不见、没有字或是行内文字，一次也没量' : '在哪一页都找不到东西'}`); if (!opened) lost.push(`选择器 ${FOLD} 在哪一页都找不到东西，没有一处展开过`);
+if (bad.length) console.log(bad.sort().join('\n')); if (lost.length) console.log(lost.join('\n') + '\n页面结构改过的话，把 checks/widths.mjs 开头的选择器一起改掉');
+console.log(`宽度：${n} 组，${bad.length} 组有问题，${lost.length ? lost.length + ' 个选择器失效，' : ''}${((Date.now() - t0) / 1000).toFixed(1)} 秒`); process.exitCode = bad.length || lost.length ? 1 : 0;

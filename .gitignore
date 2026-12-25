@@ -1,0 +1,12 @@
+# 这里列的不放进仓库
+# 生成出来的，npm run build 会重新做
+dist/
+node_modules/
+.DS_Store
+# 只在自己电脑上用的：进度记录、参考资料、草稿、旧版本、要靠别的工具才能跑的检查
+PROJECT_STATE.md
+上线步骤.md
+references/
+drafts/
+versions/
+checks/lint.mjs

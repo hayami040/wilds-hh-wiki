@@ -1,0 +1,67 @@
+/* 全站共用：颜色、字号、中文排版、音符、顶栏、页脚、弹层。
+   文字只有五个字号：12 名目和表头，14 表格和补充，16 正文，20 答案，32 名字。粗细两档：400，和 600（只给名字、标题、答案里的数字）。
+   颜色两档：黑是内容，灰是名目和补充；彩色全部留给音符。
+   间距只有 4 8 12 16 24 32 48 64。靠间距分组，不靠画线：一条里面 4 到 8，条和条 8 到 16，组和组 32，段和段 48 以上 */
+*{box-sizing:border-box;margin:0}
+/* 大字用思源宋体最粗的一档，只切了名字里用到的字（fonts/OFL.txt）；正文用系统自带的黑体 */
+@font-face{font-family:"HH Title";src:url(fonts/title.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--ink:#161616;--mid:#5c5c5c;--line:#cbcbcb;--fill:#f3f3f3;--fill2:#e6e6e6;--paper:#fff;--string:#a9a9a9;--top:56px;--bar:0px;
+ --title:"HH Title","Songti SC","Noto Serif SC","PingFang SC","Microsoft YaHei",serif;   /* 名单外的字（用户随便打的）落到后面几个，挑的都是够粗的 */
+ --n-白:#fff;--n-紫:#8e4ec6;--n-红:#e5484d;--n-蓝:#3e63dd;--n-绿:#2b9a66;--n-天蓝:#0797b9;--n-黄:#dd9b00;--n-橙:#f76b15}
+html{color-scheme:light}
+body{font:16px/24px "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;min-height:100dvh;display:flex;flex-direction:column}main{flex:1 0 auto}
+:lang(zh){text-autospace:normal;text-spacing-trim:trim-start;font-synthesis-style:none}
+h1,h2,h3{text-wrap:balance;font-weight:600}h1,.logo{font-family:var(--title);font-weight:900}h1{font-size:32px;line-height:40px}h2{font-size:20px;line-height:28px}h3{font-size:16px;line-height:24px}
+:is(h1,h2,h3,tbody,article)[id]{scroll-margin-top:calc(var(--top) + var(--bar) + 16px)}
+p,li,dd{text-wrap:pretty;overflow-wrap:anywhere}
+@supports (hanging-punctuation:first){:is(p,li,dd):lang(zh){text-wrap:wrap}}
+ul{list-style:none;padding:0}
+a{color:inherit;text-decoration:none}a:hover,.u{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:1px}
+button,input,select{font:inherit;color:inherit}button{white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.nw{white-space:nowrap}input::placeholder{color:var(--mid);opacity:1}input[type=search]::-webkit-search-cancel-button{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 成列的数字：苹方没有等宽数字，写 tabular-nums 也不起作用（实测 111 比 000 窄 8px），所以数字先用系统界面字体，汉字仍落到苹方 */
+.num,.kn,.mel b{font-family:system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}.dim{color:var(--mid)}b{font-weight:600}
+.wrap{width:100%;max-width:1272px;margin:0 auto;padding:0 32px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.none{color:var(--mid);padding:32px 0}
+.q{font-size:12px;font-weight:400;line-height:20px;padding:0 4px;border-radius:4px;background:var(--fill2);white-space:nowrap}
+.k{display:inline-block;font:inherit;font-size:12px;line-height:20px;padding:0 4px;min-width:20px;text-align:center;border:.5px solid var(--mid);border-radius:4px;margin:0 2px}
+[data-pad=xb] .ps,html:not([data-pad=xb]) .xb{display:none}
+
+/* 音符：形状是第几个键（1 四分、2 八分、3 连着的两个八分）。每个占一样宽，几条谱子上下能对齐；.kn 是跟在后面的键位数字 */
+.seq{display:inline-flex;vertical-align:-3px;white-space:nowrap}.nt{width:24px;font-style:normal}
+.nt svg{height:20px;width:auto;display:block;overflow:visible;fill:currentColor}.nt .o{stroke:#555;stroke-width:2;fill:#555}
+.kn{margin-left:8px;font-size:14px;color:var(--mid);font-variant-numeric:tabular-nums;letter-spacing:.1em}.kn b{font-weight:400}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;flex:none}.dot.k-白{box-shadow:inset 0 0 0 1px #555}
+.k-白{color:var(--n-白)}.k-紫{color:var(--n-紫)}.k-红{color:var(--n-红)}.k-蓝{color:var(--n-蓝)}.k-绿{color:var(--n-绿)}.k-天蓝{color:var(--n-天蓝)}.k-黄{color:var(--n-黄)}.k-橙{color:var(--n-橙)}
+.or{color:var(--mid);font-size:12px;margin:0 4px}.cb{white-space:nowrap}
+
+/* 顶栏、页脚 */
+.top{position:sticky;top:0;z-index:20;height:var(--top);background:var(--paper);border-bottom:.5px solid var(--line)}
+.top .wrap{height:100%;display:flex;align-items:center;gap:32px}
+.logo{white-space:nowrap;font-size:20px}
+.nav{display:flex;gap:4px;margin-right:auto;font-size:14px}.nav a{padding:4px 12px;border-radius:4px;white-space:nowrap}.nav a:hover{background:var(--fill);text-decoration:none}.nav a[aria-current]{background:var(--ink);color:var(--paper)}
+.find{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;min-width:200px;border:.5px solid var(--mid);border-radius:4px;color:var(--mid);font-size:14px}.find:hover{background:var(--fill)}
+.find kbd{margin-left:auto;font:inherit;font-size:12px;line-height:20px;border:.5px solid var(--line);border-radius:4px;padding:0 8px}
+.end{border-top:.5px solid var(--line);margin-top:64px;padding:24px 0 40px;color:var(--mid);font-size:14px}.end p{margin-bottom:8px}.end a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.25em}.end a:hover{text-decoration-color:currentColor}.old a{margin-right:12px;white-space:nowrap}
+.pn2{display:flex;justify-content:space-between;gap:16px;padding-top:48px}.pn2 a{padding:12px 0;font-weight:600}
+
+/* 弹层和手机底栏 */
+.dock{display:none}
+dialog{border:0;padding:0;background:var(--paper);color:var(--ink)}dialog::backdrop{background:rgb(0 0 0/.35)}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:4px 0 8px}.x{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;flex:none}.x[hidden]{display:none}
+@media (max-width:1099px){
+ .nav a{padding:4px 8px}.find{min-width:0}.find kbd{display:none}.top .wrap{gap:20px}
+}
+@media (max-width:767px){
+ .wrap{padding:0 16px}body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+ .nav,.find span{display:none}.top .wrap{justify-content:space-between}.find{border:0;padding:0;width:40px;height:40px;justify-content:center;color:var(--ink)}.find svg.i{width:20px;height:20px}
+ h1{font-size:28px;line-height:36px}
+ .dock{position:fixed;inset:auto 0 0;z-index:20;display:flex;background:var(--paper);border-top:.5px solid var(--mid);padding-bottom:env(safe-area-inset-bottom)}
+ .dock button{flex:1;height:56px;padding:0 16px;overflow:hidden;text-overflow:ellipsis}.dock button+button{border-left:.5px solid var(--line)}.dock button[hidden]{display:none}
+ .sheet{width:100vw;max-width:none;margin:auto 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0;max-height:80dvh}.sheet::backdrop{background:none}.sheet[open]{box-shadow:0 0 0 .5px var(--mid),0 -8px 32px rgb(0 0 0/.12)}
+ .sheet a{display:block;padding:12px 0;border-bottom:.5px solid var(--line)}.sheet a[aria-current]{font-weight:600}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

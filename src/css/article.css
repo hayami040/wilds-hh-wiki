@@ -1,0 +1,16 @@
+/* 凌越：小节名挂在左边，正文在右边，标题自己就是目录；.toc 只给手机底栏用 */
+.art{padding-top:16px}.art .toc{display:none}
+.art section{display:grid;grid-template-columns:200px minmax(0,40em);gap:0 24px;align-items:baseline;line-height:28px}.art section+section{padding-top:32px}
+.art h2{font-size:16px;line-height:28px}.art :is(p,ul)+:is(p,ul){margin-top:8px}
+.art li{padding-left:20px;position:relative}.art li::before{content:"";position:absolute;left:4px;top:12px;width:4px;height:4px;border-radius:50%;background:var(--mid)}
+.vs{font-size:16px;line-height:24px;table-layout:fixed}.vs th:first-child{width:232px}.vs th:nth-child(2){width:112px}.tb.vs thead{position:static;box-shadow:none}.tb.vs .r1>*{padding:4px 0}.tb.vs tbody th{font-weight:400}.vs td{color:var(--mid)}.vs b{color:var(--ink)}
+.art .nt1{font-size:14px;line-height:24px;color:var(--mid);margin-top:8px}
+@media (max-width:1099px){
+ .art section{grid-template-columns:136px minmax(0,40em)}
+ .vs,.vs :is(thead,tbody,tr,th,td){display:revert}
+}
+@media (max-width:767px){
+ [data-page=ascendance] .ph{flex-wrap:wrap;gap:4px 16px}
+ .art{padding-top:8px}.art section{display:block}.art h2{padding-bottom:4px}
+ .vs{font-size:14px}.vs th:first-child{width:42%}.vs th:nth-child(2){width:18%}
+}

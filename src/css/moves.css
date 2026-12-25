@@ -1,0 +1,61 @@
+/* 招式页。一招一块：名字和输入叠在左边，动作值在中间，说明在右边。三档轻重：名字、动作值 16 加重，输入、说明 14 黑，其余 14 灰。
+   列宽只在 --cols 里定，表头和每一招共用。行高全是 24，几列的行上下对齐；--ln 是第一行实际的高度，16 和 14 两种字同在一行会多出 0.72。
+   --hd 是吸顶表头的高度，跳到某一招时让开它；表头往上多盖 1px，Safari 里和筛选条之间才不漏缝 */
+[data-page=moves] .ph{flex-wrap:wrap;align-items:center;gap:8px 24px}
+.mvd{grid-template-columns:200px minmax(0,1fr);gap:24px}
+.mvt{--hd:37px;--ln:24.72px;--cols:184px 156px 88px 88px 76px minmax(0,1fr)}
+.mvt,.mvt :is(thead,tbody){display:block}.mvt tr{display:grid;grid-template-columns:var(--cols);align-items:baseline;position:relative}
+.tb.mvt tr>*{padding:0;text-align:left}.tb.mvt thead{top:calc(var(--top) + var(--bar) - 1px)}.tb.mvt thead tr{padding:12px 0 8px}
+.mvt th{grid-area:1/1}.mvt .in{grid-area:2/1}.mvt :is(.mv,.cat .n3){grid-area:1/2/3/3}.mvt .ko{grid-area:1/3/3/4}.mvt .xh{grid-area:1/4}.mvt .no{grid-area:1/5}.mvt :is(.full,.tx){grid-area:1/-2/3/-1}
+.mvt tbody.cat{padding:36px 0 4px;scroll-margin-top:calc(var(--top) + var(--bar) + var(--hd) - 16px)}.mvt thead+.cat{padding-top:24px}.mvt .cat th{font-size:20px;line-height:28px}.mvt .cat .n3{font-size:12px;color:var(--mid)}
+.tb.mvt tbody.g:hover{background:none}.mvt tbody.g{padding:12px 0;scroll-margin-top:calc(var(--top) + var(--bar) + var(--hd) + 8px)}.mvt .g .r1{line-height:24px;grid-template-rows:auto 1fr}.mvt .g :is(th,.mv){font-size:16px}.mvt .g th{min-height:var(--ln)}
+.in .alt{display:block;color:var(--mid)}
+/* 按键图标：比字略矮，上下两行的不挨着；抬 1px 和字的中线对齐；行首的图标和箭头往左收，和名字的左边对齐 */
+.mvd .k{line-height:18px;vertical-align:1px}.k0>.nw:first-child>.k:first-child{margin-left:0}.k1{margin-left:-3px}
+.tb.mvt td.num{white-space:normal}.mvt i{font-style:normal}.mvt b :is(i,.dim){font-weight:400}
+.rm{display:block;font-size:14px;margin-top:.72px}.mvt :is(.ko,.xh,.no,.rm){color:var(--mid)}
+.mvt .n3{display:grid;grid-template-columns:repeat(3,48px)}.mvt :is(.ko,.xh) .n3{grid-template-columns:repeat(3,26px)}
+.nk{height:20px;width:auto;vertical-align:-3px;fill:currentColor;overflow:visible;margin-right:2px}
+.mvt .full p{max-width:28em;margin:0}.mvt .full p+p{margin-top:4px}
+.sub{padding-top:48px}.sub h2{padding-bottom:8px}
+/* 响玉效果 */
+.be{--cols:184px 244px 164px minmax(0,1fr);line-height:24px}.be,.be :is(thead,tbody){display:block}.be tr{display:grid;grid-template-columns:var(--cols);align-items:baseline}
+.tb.be tr>*{padding:0;text-align:left}.tb.be thead tr{padding:12px 0 8px}.tb.be .r1{padding:4px 0}.tb.be thead{position:static;box-shadow:none}
+@media (min-width:640px){
+ .mvt .tg{display:none}.mvt .full[hidden]{display:block}.mvt thead .in{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (min-width:1100px){
+ .mvt tbody[id^=v-wave]{padding:4px 0}.mvt tbody[id^=v-wave]+.cat{padding-top:44px}
+}
+@media (max-width:1239px){
+ .mvd{grid-template-columns:96px minmax(0,1fr);gap:24px}
+ .mvt{--cols:180px 148px 80px 80px 76px minmax(0,1fr)}
+ .be{--cols:180px 244px 164px minmax(0,1fr)}
+}
+/* 右边放不下说明时，说明接在动作值那一行下面 */
+@media (max-width:1099px){
+ .mvd{grid-template-columns:72px minmax(0,1fr)}
+ .mvt{--cols:184px 160px 84px 84px minmax(0,1fr)}
+ .mvt .g .in{grid-area:1/1/3/2;align-self:start;padding-top:var(--ln)}.mvt .g :is(.mv,.ko){grid-row:1}.mvt :is(.full,.tx){grid-area:2/2/3/-1}.mvt .full p{max-width:40em}
+ .be{--cols:184px 208px minmax(0,1fr) 60px}
+}
+@media (max-width:767px){
+ .mvd{display:block}
+}
+/* 手机：一招两行，第一行名字和动作值，第二行输入、昏厥、减气、音符，格子上下对齐，表头也是两行；别的接法和说明点开看 */
+@media (max-width:639px){
+ .mvt{--hd:53px;--cols:minmax(130px,2.1fr) minmax(0,1fr) minmax(0,1fr) minmax(56px,64px)}
+ .mvt :is(.mv,.cat .n3),.mvt .g .mv{grid-area:1/2/2/-1}.mvt .ko,.mvt .g .ko{grid-area:2/2}.mvt .xh{grid-area:2/3}.mvt .no{grid-area:2/4}.mvt .full{grid-area:3/1/4/-1}.mvt .tx{grid-area:3/2/4/-1}
+ .mvt tbody.g{padding:8px 0}.mvt .g+.cat{padding-top:40px}.mvt .g .in{padding-right:8px}.mvt .g .mv{padding-right:20px}.rm{display:inline-block;margin:0}.tb.mvt td.num{word-spacing:4px}.mvt :is(.ko,.xh) .n3{grid-template-columns:repeat(3,21px)}
+ .mvt .full[hidden],.mvt .g:not(.open) .alt{display:none}.mvt .g .full{position:relative;z-index:1;padding-top:8px}
+ .mvt td.tg:not(:empty){position:absolute;inset:0}.mvt td.tg:empty{display:none}.mvt .ex{width:100%;height:100%;display:flex;align-items:flex-start;justify-content:flex-end;padding-top:6px}.mvt .ex .chev{margin:0}
+ .be{--cols:minmax(0,1fr) 72px}.tb.be .r1{padding:8px 0}.be tr>:nth-child(2){grid-area:2/1}.be tr>:nth-child(3){grid-area:2/2}.be tr>:nth-child(4){grid-area:1/2}
+}
+/* 最窄的手机：名字可能折成两行，输入改成排在它后面 */
+@media (max-width:359px){
+ .mvt{--cols:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) 56px}.mvt .g .in{grid-area:2/1;align-self:auto;padding-top:0}
+}
+/* 比手机还窄的窗口：按键那一列再宽一点，不碰到右边的数 */
+@media (max-width:319px){
+ .mvt{--cols:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) 44px}
+}

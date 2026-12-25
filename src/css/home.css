@@ -1,0 +1,78 @@
+/* 搜索栏：框里的字就是标题，底下的色带是它的谱子，查到的东西紧接在下面。首页放在正文里，别的页放在浮层里（最后一段） */
+.line input,.gh,.to a{font-family:var(--title)}
+.ask{padding-top:64px}
+.bar{display:flex;align-items:center}.line{flex:1;min-width:0;display:flex;align-items:flex-end;height:80px;padding-bottom:8px;cursor:text}
+/* 放大镜往左收一点，和底下那条线的左端对齐；高和字一样，竖直方向就居中了 */
+.line .lens{width:48px;height:64px;stroke-width:1.25;margin:0 8px 0 -6px}
+.band{display:flex;gap:4px;height:8px}.band i{flex:1;background:currentColor}.band .k-白{box-shadow:inset 0 0 0 .5px #555}.band .k-无{color:var(--ink)}
+.line input{field-sizing:content;flex:none;min-width:24px;max-width:100%;padding:0;border:0;outline:0;background:none;font-size:52px;line-height:64px;height:64px;font-weight:900}.line input::placeholder{color:#949494;opacity:1}[data-page=index] .line:not(.tip) input::placeholder{color:#0000}
+.gh{flex:0 1 auto;min-width:0;overflow:hidden;font-size:52px;line-height:64px;font-weight:900;color:#a9a9a9;white-space:nowrap}.gh.to{margin-left:32px}
+.line .x{margin:0 0 12px auto}.line .x svg.i{width:20px;height:20px}
+/* 空着时一行名字（最近查过、试试） */
+.opts{font-size:14px;line-height:24px}.opts [role=option]{cursor:pointer}.opts b{font-weight:400}.opts :is(.lb,.ty){font-size:12px;line-height:16px;color:var(--mid)}
+.opts.rec{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding-top:16px}.opts.rec [role=option]:hover{text-decoration:underline;text-underline-offset:.25em}
+/* 打了字、不止一条：左边名单带一句话，右边是当前这条的全文 */
+.ans{container-type:inline-size}.ans{padding-top:32px}.ans:empty{display:none}
+.two{display:grid;grid-template-columns:304px minmax(0,1fr);gap:0 48px}.two .opts{padding-top:24px}
+.two .opts [role=option]{padding:8px 12px;margin-left:-12px;border-radius:4px}.two .opts [role=option]:hover{background:var(--fill)}.two .opts [aria-selected=true]{background:var(--fill)}
+.two .opts b{display:block;font-size:16px}.two .opts [aria-selected=true] b{font-weight:600}.two .opts span{display:block;line-height:20px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts .ty{padding:16px 0 4px}.opts .ty:first-child{padding-top:8px}.opts.opts [role][hidden]{display:none}.opts .mr{padding:8px 0;color:var(--mid);cursor:pointer}.opts .mr:hover{color:var(--ink)}
+.res:not(.two) .opts:not(.rec){display:none}
+.ans .a header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ans .a header:not(:has(p)){display:contents}.ans .a header{margin-bottom:-16px}
+/* 空着的时候：全部谱子铺成一面墙，左右到屏幕边，往下到第一屏底；四个页面的名字是印在墙里的大字，音符整条整条地绕着它走。
+   HTML 和排法在 core.js 的 C.contents、C.lay，摆位置和鼠标键盘在 app.js 的 wall()。样式都在这一段里，名字都圈在 .idle 里，宽窄屏的也在。
+   没有脚本时退成大字在上、墙在下。墙上同时只有一首是彩色的，所以框底下先画一条 2px 黑线，查到了再换成色带（八段的色带只在空着时出现） */
+.band:has(i:nth-child(8)) i{display:none}.band:has(i:nth-child(8))::before{content:"";flex:1;height:2px;background:var(--ink)}
+[data-page=index]:not(.asking) main{display:flex;flex-direction:column;min-height:calc(100svh - var(--top))}[data-page=index]:not(.asking) .ans{display:none}[data-page=index]:not(.asking) .end{margin-top:0}
+/* 四个大字已经是入口，空着时顶栏和手机底栏不再重复一遍；查到东西、大字让开以后才出现 */
+[data-page=index] .nav{transition:opacity .16s,visibility .16s}[data-page=index]:not(.asking) .nav{opacity:0;visibility:hidden}
+[data-page=index]:not(.asking) .dock{display:none}[data-page=index]:not(.asking){padding-bottom:0}
+.idle{position:relative;flex:1;display:flex;flex-direction:column;transition:opacity .16s,display .16s allow-discrete}.idle.wait{opacity:0;transition:none}
+@starting-style{.idle{opacity:0}}
+/* --at、--tall 是这一块的位置和高，由 wall() 量好：打字时照着它原地淡掉，叠成四行的大字也按它定大小 */
+.asking .idle{position:absolute;top:var(--at);left:0;right:0;height:var(--tall);display:none;opacity:0;pointer-events:none}
+/* 大字。电脑上满宽一行，字的大小按宽度减去数目和空当来算（九个字）；数目挨着自己的名字，上沿和大字对齐 */
+.idle .big{container-type:inline-size;display:flex;justify-content:space-between;padding-block:32px 16px}.idle .big a{--f:min(112px,(100cqw - 260px)/9);display:flex;align-items:flex-start;gap:8px;white-space:nowrap}.idle .big a:hover{text-decoration:none}
+.idle .big strong{font:900 var(--f)/1.1 var(--title);margin-left:-.022em}.idle .big span{font-size:14px;line-height:20px;margin-top:calc(var(--f)*.12 - 9.4px);color:var(--mid)}
+.idle .big a:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:.16em;text-decoration-thickness:4px}
+.idle.set .big{position:absolute;z-index:2;left:0;right:0;padding-block:0;pointer-events:none}.idle.set .big a{pointer-events:auto}
+/* 墙。起始高度不能写 0，不然 Chrome 会一直把里面的 cqh 当成 0。--c 列、--r 行由 wall() 写上；--w、--y 是一格的宽和高，--h 是音符的高 */
+.idle .wall{position:relative;flex:1 0 160px;margin-top:16px;container-type:size;overflow:clip}
+.idle .wall>div{--c:44;--r:15;--w:calc(100cqw/var(--c));--y:calc(100cqh/var(--r));--h:min(var(--y)*.7,var(--w)*.9);position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr))}
+.idle .wall a{position:relative;grid-column:span var(--s);display:flex;align-items:center;padding-left:calc(var(--w) - var(--h)*.46);transition:opacity .16s}.idle .wall a:hover{text-decoration:none}.idle .wall a:focus-visible{outline-offset:-2px}.idle .wall a[hidden]{display:none}
+.idle .wall svg{--k:.5;flex:none;width:calc(var(--h)*var(--k));height:var(--h);margin-right:calc(var(--w) - var(--h)*var(--k));overflow:visible;fill:currentColor;transition:color .08s}.idle .wall .n2{--k:.625}.idle .wall .n3{--k:.9167}.idle .wall i{flex:none;width:var(--w)}
+.idle .wall .o{fill:#555;stroke:#555;stroke-width:2;transition:opacity .08s}
+/* 没亮的一律浅灰。亮得快、暗得慢，鼠标划过去会留一小段尾巴 */
+.idle .wall a:not(.on,:hover,:focus-visible) svg{color:#dcdcdc;transition-duration:.4s}.idle .wall a:not(.on,:hover,:focus-visible) .o{opacity:0;transition-duration:.4s}
+/* 亮着的那首旁边是名字和效果；盖到的谱子整条让开，所以不用底板 */
+.idle .wall .off{opacity:0;pointer-events:none}
+.idle .cap{position:absolute;z-index:1;display:flex;align-items:baseline;gap:0 16px;width:max-content;white-space:nowrap;transition:opacity .16s}
+@starting-style{.idle .cap{opacity:0}}
+.idle .cap strong{font-size:20px;line-height:28px;font-weight:600}.idle .wall a:hover .cap strong{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:1.5px}.idle .cap span{font-size:16px;line-height:24px;color:var(--mid)}
+@media (max-width:767px){.idle .wall{margin-top:8px}}
+/* 窗口不宽，或者比宽还高：大字叠成四行，墙到第一屏底为止，放得下几首放几首。横着拿的手机太矮，还是排一行 */
+@media (max-width:999px) and (min-height:560px),(max-aspect-ratio:1/1) and (min-height:560px),(max-width:559px){
+ .idle .wall{flex-basis:284px}
+ .idle .big{flex-direction:column;justify-content:flex-start;padding-block:16px 8px}.idle .big a{--f:min(112px,18.4vw,max(44px,var(--tall,60svh)*.16))}.idle.set .big a{height:var(--pitch);align-self:flex-start}
+ .idle .cap{flex-direction:column}
+}
+/* 没有脚本：音符一行行排过去，不求对齐 */
+.idle:not(.set) .wall{flex:none;container-type:normal}.idle:not(.set) .wall>div{--w:28px;--h:24px;position:static;display:flex;flex-wrap:wrap;gap:12px 0}.idle:not(.set) .wall a{padding-left:12px;width:calc(var(--w)*var(--s))}.idle:not(.set) .wall a.on{width:auto}.idle:not(.set) .cap{position:static;padding-inline:0 12px}
+/* 首页的墙到这里为止 */
+.to a{display:inline-flex;align-items:baseline;gap:12px;font-size:32px;line-height:40px;font-weight:900}.to span{font:14px/24px "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;color:var(--mid)}
+@media (max-width:1099px){
+ .two{display:block}.two .opts [role=option]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px}.two .opts b{white-space:nowrap}.two .opts .ty{display:none}.two .ans{padding-top:24px}
+}
+@media (max-width:767px){
+ [data-page=index] .top{position:static}.ask{padding-top:16px}.line{height:56px}.line input,.gh{font-size:28px;line-height:40px;height:40px}.line .lens{width:28px;height:40px;stroke-width:1.4;margin:0 4px 0 -4px}.line .x{margin:0 -8px 4px auto}.gh.to{margin-left:16px}
+ .opts.rec{gap:0 20px;padding-top:12px;max-height:108px;overflow:clip}.opts.rec [role=option]{line-height:40px}.opts .lb{width:100%}
+ .two .opts{padding-top:12px}.two .opts [role=option]{padding:8px;margin:0 -8px}.two .opts b{font-size:14px;line-height:24px}.two .opts span{line-height:24px}
+ .ans{padding-top:20px}
+}
+/* 别的页的搜索浮层：和首页同一条搜索栏，盖在当前页上面。搜索栏留在最上面，结果在里面滚。手机上铺满一屏 */
+.seek{width:min(1288px,100vw - 64px);max-width:none;max-height:calc(100dvh - 88px);margin:56px auto auto;padding:0 40px 40px;border-radius:12px;box-shadow:0 0 0 .5px var(--mid),0 16px 48px rgb(0 0 0/.16);overflow:auto;overscroll-behavior:contain}.seek::backdrop{overflow:hidden;overscroll-behavior:contain}
+.seek .ask{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:16px}.seek .no{align-self:flex-end;height:40px;margin:0 0 20px 16px;color:var(--mid);font-size:14px}.seek .no:hover{color:var(--ink)}.seek .two{grid-template-columns:272px minmax(0,1fr);gap:0 40px}
+@media (max-width:767px){
+ .seek{width:100vw;height:100dvh;max-height:none;margin:0;padding:0 16px calc(24px + env(safe-area-inset-bottom));border-radius:0;box-shadow:none}
+ .seek .ask{padding-top:8px}.seek .no{margin:0 0 12px 12px}.seek .line .x{margin-right:0}
+}

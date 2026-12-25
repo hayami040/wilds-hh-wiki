@@ -1,0 +1,71 @@
+# 自动上线：main 分支一有新内容，GitHub 就在它自己的机器上重新生成网站，查一遍内容，再发布到 GitHub Pages（GitHub 免费放网页的地方）。
+# 第一次用之前要设一次：仓库网页的 Settings → Pages → Source 选“GitHub Actions”。没设的话，会停在“问网站放在哪”那一步。
+# 跑到哪了、哪里出错，看仓库网页的 Actions 那一栏。
+name: 上线
+
+on:
+  push:
+    branches: [main]     # 有新内容推到 main 就跑
+  workflow_dispatch:     # 也可以在 Actions 那一栏手动点 Run workflow
+
+# 先把权限全部收回，下面每一段要用什么，单独写明
+permissions: {}
+
+# 一次只发一版：上一版没发完，新的排队等着，不打断它；排队的有好几版时，只留最新的
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # 第一段：生成网站，检查内容
+  build:
+    name: 生成和检查
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read     # 读仓库里的文件
+      pages: read        # 问网站放在哪
+    steps:
+      - name: 取仓库里的文件
+        uses: actions/checkout@v7
+
+      - name: 装 Node（跑脚本用的程序，版本按 package.json 里写的）
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: 问网站放在哪
+        id: pages
+        uses: actions/configure-pages@v6
+
+      # BASE 是上一步问来的路径，例如 /仓库名；用自己的域名时是空的。换仓库名、换域名都不用改这里
+      - name: 生成 dist/
+        run: node build.mjs
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}
+
+      # 数据和页面逐条对，路径也对一遍；有错就停在这里，网上还是原来那一版
+      - name: 检查内容
+        run: node checks/text.mjs
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}
+
+      - name: 把 dist/ 打包，交给下一段
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # 第二段：发布上一段打好的包
+  deploy:
+    name: 发布
+    needs: build         # 上一段全部通过才会开始
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write       # 往 GitHub Pages 上发
+      id-token: write    # 向 GitHub Pages 证明这一版是从这个仓库发出来的
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}     # 发完以后，在 Actions 那一栏显示网址
+    steps:
+      - name: 发到 GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

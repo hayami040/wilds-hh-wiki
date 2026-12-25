@@ -1,0 +1,36 @@
+.ans h2:focus{outline:0}
+
+/* 查到的一条。文字只有五个字号：12 名目，14 补充，16 正文，20 答案，32 名字。加重只用在名字和答案里的数字上，灰色只给名目和补充。
+   不画线，靠间距分组：一条里面 4，条和条 8，组和组 32。右栏从同一条竖线开始，效果表里的时间也对着它 */
+.a{--side:448px;display:grid;grid-template-columns:minmax(0,1fr) var(--side);gap:32px 64px;align-items:start;font-size:16px;line-height:24px}
+.a header{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;margin-bottom:-8px}.a header h2{font-size:32px;line-height:40px}.a header p{color:var(--mid)}
+.a b{font-weight:600}.a .kn b{font-weight:400}.a small{font-size:14px;color:var(--mid);margin-left:12px}
+.fx{grid-column:1/-1;width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.fx th,.fx td{padding:0;font-weight:400;vertical-align:baseline}.fx thead th{font-size:12px;line-height:16px;color:var(--mid);vertical-align:bottom;padding-bottom:4px}.fx thead th span{display:block;white-space:nowrap;padding-bottom:4px}
+.fx tbody tr+tr>*{padding-top:8px}.fx tbody th,.fx thead td{width:64px}.fx tbody th{font-size:20px;line-height:28px;font-weight:600}
+.fx .cap{display:none}.fx .e,.fx .up{font-size:20px;line-height:28px;padding-right:32px}.fx .h2{width:24%}
+.fx .r{width:calc(var(--side)/3)}.fx.same td.r{vertical-align:middle}.fx td.r i{font-style:normal;display:inline-block;min-width:3ch;text-align:right}
+.top3{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 48px}.top3 dt{font-size:12px;line-height:16px;color:var(--mid);padding-bottom:4px}.top3 dd{font-size:20px;line-height:28px}
+.am{min-width:0;display:grid;gap:32px}.ax{min-width:0;line-height:28px}.ax p+p{margin-top:16px}.ax .q{margin-right:8px;vertical-align:1px}
+.tier{display:grid;grid-template-columns:64px minmax(0,1fr)}.tier h3{font-size:16px;line-height:32px}
+.ls li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;align-items:baseline;line-height:24px;padding:4px 0}.sc{min-width:148px;white-space:nowrap}.sc>.seq:first-child:nth-last-child(2),.sg .seq{min-width:96px}
+.sg li{display:grid;grid-template-columns:148px minmax(0,216px) minmax(0,1fr);gap:0 20px;align-items:baseline;line-height:24px;padding:4px 0}
+.kv{display:grid;gap:8px}.kv>div{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline}.kv dt{font-size:14px;color:var(--mid)}.kv .seq{margin-right:8px}
+.t{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 28px}.t dt{font-size:12px;line-height:18px;color:var(--mid)}.t dd{white-space:nowrap}
+.wv{border-collapse:collapse;justify-self:start}.wv :is(th,td){padding:4px 0;text-align:right;min-width:64px;font-weight:400}.wv :is(th:first-child){text-align:left;padding-right:16px}.wv thead th{font-size:12px;line-height:16px;color:var(--mid)}.wv tbody a{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:.5px}
+/* 左边有名单时，右边窄一些：补充那栏收窄，能吹的旋律一条两行 */
+@container (max-width:960px){.a{--side:288px;gap:32px 40px}.sg li{grid-template-columns:148px minmax(0,1fr)}.sg li>:last-child{grid-column:2;font-size:14px;line-height:20px}.top3{gap:12px 32px}}
+@media (max-width:1099px){
+ .a{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:767px){
+ .a{gap:24px}.a header h2{font-size:28px;line-height:36px}.ax{line-height:26px}
+ .fx,.fx tbody,.fx td,.fx th{display:block}.fx thead{display:none}.fx tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.fx.multi tr{grid-template-columns:28px repeat(3,minmax(0,1fr))}.fx tbody tr+tr{margin-top:20px}.fx tbody tr+tr>*{padding-top:0}
+ .fx tbody th{width:auto}.fx .e,.fx .up,.fx .cap{grid-column:1/-1;padding:0}.fx.multi :is(.e,.up,.cap){grid-column:2/-1}.fx .up{font-size:16px;line-height:24px}.fx .up:empty{display:none}.fx .up::before{content:attr(data-l);color:var(--mid);margin-right:8px}
+ .fx .cap{display:block;font-size:12px;line-height:16px;color:var(--mid);padding-top:8px}.fx tr+tr .cap{display:none}.fx td.r{width:auto;line-height:24px}.fx td.r::before{content:attr(data-l);display:block;font-size:12px;line-height:16px;color:var(--mid)}.fx td.r i{min-width:0}.fx.multi .cap+.r{grid-column:2}
+ .fx.same tbody{display:grid;grid-template-columns:minmax(28px,auto) repeat(3,minmax(0,1fr));gap:4px 12px}.fx.same tr{display:contents}.fx.same tr+tr>*{margin-top:8px}.fx.same :is(.cap,.r){order:1}
+ .tier{grid-template-columns:1fr}.tier h3{line-height:24px}.tier+.tier{margin-top:0}.am{gap:24px}
+ .ls li{gap:0 12px}.kn{margin-left:4px}.sc{min-width:140px}
+ .sg li{grid-template-columns:140px minmax(0,1fr);gap:0 12px;padding:8px 0}.sg li>:last-child{grid-column:2;font-size:14px;line-height:20px}
+ .kv>div{grid-template-columns:80px minmax(0,1fr)}
+}

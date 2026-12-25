@@ -1,0 +1,13 @@
+{
+  "name": "wilds-hh-wiki",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^18.17.0 || >=20.1.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node scripts/serve.mjs",
+    "check": "node checks/all.mjs"
+  }
+}

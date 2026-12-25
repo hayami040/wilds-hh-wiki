@@ -1,0 +1,48 @@
+.hn .full td{padding:0 0 20px 20px}
+/* 狩猎笛页：一把两行，第一行黑字，第二行灰字补充；表头也是两行，对着看。
+   表格往两边各多出 24px，给箭头和底色用，文字仍然和页名对齐；筛选条跟着加宽，盖住从底下滚过去的两边 */
+.hn{table-layout:fixed;border-collapse:separate;border-spacing:0;width:calc(100% + 48px);margin:0 -24px}[data-page=horns] .fb{margin:0 -24px;padding-left:24px;padding-right:24px}
+.hn col:nth-child(1){width:208px}.hn col:nth-child(2){width:156px}.hn col:nth-child(3){width:44px}.hn col:nth-child(4){width:80px}.hn col:nth-child(5){width:56px}.hn col:nth-child(6){width:64px}.hn col:nth-child(7){width:64px}.hn col:nth-child(8){width:132px}.hn col:nth-child(9){width:172px}.hn col:nth-child(10){width:112px}
+/* 往上收 1px：筛选条的高是 60.5，取整以后中间会漏半像素。下沿的线画在格子上：Safari 不画 thead 的阴影；边框要分开算（上面的 separate），Chrome 才画格子的 */
+.hn thead{top:calc(var(--top) + var(--bar) - 1px);box-shadow:none}.hn thead th{box-shadow:0 .5px 0 var(--line)}
+.hn thead th{vertical-align:top;padding:12px 16px 8px 0}.hn thead :is(span,.s){display:block;width:fit-content}.hn thead .r .s{margin-left:auto}.hn thead :is(span,.s)+*{margin-top:4px}
+.tb.hn .r1>*{padding:4px 16px 4px 0}.hn :is(thead tr,.r1)>:first-child{padding-left:24px!important}.hn :is(thead tr,.r1)>:last-child{padding-right:24px!important}
+.hn tbody{scroll-margin-top:calc(var(--top) + var(--bar) + 57px)}
+/* 隔行垫一层很浅的底色，横着看不串行；鼠标在的那一把再深一档 */
+.hn tbody:nth-of-type(even){background:#f8f8f8}.tb.hn tbody.g:hover{background:#eee}
+.hn td{white-space:nowrap}.hn :is(.mon,.s5,.sp,.wave){display:block}.hn .sk span{display:block;width:fit-content}.hn .mon{font-weight:400}
+.hn .ex{margin-left:-20px}.hn .ex>span{align-self:baseline}.hn .seq{margin-top:-2px}.hn .seq+.dim{margin-left:8px}
+.hn td.atk{font-weight:600}
+.pr{display:inline-grid;grid-template-columns:2em 3ch;column-gap:4px}.sharp .pr{grid-template-columns:1em 3ch}.pr>:nth-child(2){text-align:right}.pr>:only-child{grid-column:1/-1}
+.sk i{font-style:normal;margin-left:4px}.hn .bub,.hn .wave{white-space:normal;word-break:keep-all}
+/* 排序：箭头在按钮里，按钮往右多出 12px 又收回来，表头的字才和数字对得齐。正在排的那一列，字是黑的、加粗，箭头实心 */
+.hn .s{position:relative;color:inherit;padding-right:12px;margin-right:-12px}.hn .s::after{content:"";position:absolute;right:3px;top:50%;margin-top:-1px;border:3px solid transparent;border-top:4px solid;border-bottom:0;opacity:.35}
+.hn .s.on{color:var(--ink);font-weight:600}.hn .s.on::after{opacity:1}.hn [aria-sort=ascending] .s.on::after{transform:rotate(180deg)}
+/* 展开：旋律从“音色”那条竖线开始，面板攻击力从“响玉”那条开始。两个百分数是那两列左边各列宽度的和 */
+.hn .full td{padding:0;white-space:normal}
+.fd{display:grid;grid-template-columns:19.12% 54.78% minmax(0,1fr);align-items:start;padding:8px 0 24px}.fd>:first-child{grid-column:2;padding-right:16px}.fd .kv{gap:0}.fd .kv>div{padding:4px 0;line-height:24px}
+.fd .sg li{grid-template-columns:148px 184px minmax(0,1fr);column-gap:16px}
+/* 窄一点的窗口：颜色名放到音符下面，响玉在＆后面折行 */
+@media (max-width:1099px){
+ .hn col:nth-child(1){width:204px}.hn col:nth-child(2){width:88px}.hn col:nth-child(4){width:76px}.hn col:nth-child(5){width:52px}.hn col:nth-child(6){width:60px}.hn col:nth-child(7){width:58px}.hn col:nth-child(8){width:124px}.hn col:nth-child(9){width:96px}.hn col:nth-child(10){width:80px}
+ .hn .cc>.dim{display:block;margin:0}.fd{grid-template-columns:23.1% 56.9% minmax(0,1fr)}.fd .sg li{grid-template-columns:148px minmax(0,1fr);row-gap:0}.fd .sg li>:last-child{grid-column:2;line-height:20px}
+}
+/* 手机和竖着的平板：名字和音色一行，数字一行，来源和技能一行；点哪里都能展开，展开才有匠 5 级、响玉、特殊演奏、响周波和旋律。
+   表头留下能排序的五个 */
+@media (max-width:899px){
+ [data-page=horns] .fb{margin:0;padding-left:0;padding-right:0}
+ .hn{--p:32px;width:auto;margin:0 calc(-1*var(--p))}.hn,.hn :is(tbody,tr,th,td){display:block}.hn colgroup,.hn thead :is(.nm,.cc,.sl,.sk,.bub,.pl){display:none}
+ .hn thead{position:static}.hn thead th{box-shadow:none}.hn thead tr{display:flex;flex-wrap:wrap;gap:0 24px;padding:4px var(--p)}.hn thead th,.hn .r1 :is(th,.sharp,.pl){display:contents}.hn thead .s{height:40px;margin:0 -12px 0 0!important;font-size:14px}
+ .hn tbody{position:relative;scroll-margin-top:calc(var(--top) + 8px)}.tb.hn tbody.g:hover{background:none}.tb.hn tbody.g:nth-of-type(even){background:#f8f8f8}
+ .hn .r1{--cg:clamp(2px,calc((100vw - 2*var(--p) - 268px)/4),24px);display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--cg);padding:12px var(--p)}.tb.hn .r1>*{padding:0!important}
+ .hn .r1::before,.hn .r1::after{content:"";order:2;flex:0 0 100%}.hn .r1::before{order:8}   /* 两处强制换行 */
+ .hn .ex{flex:1 1 auto;margin:0;font-size:16px;line-height:24px}.hn .ex .chev{order:9;align-self:center;margin:0}.hn tbody:not(.open) .ex::after{content:"";position:absolute;inset:0}
+ .hn .cc{order:1}.hn .cc>.dim{display:inline}.hn .seq+.dim{margin-left:8px}
+ .hn .atk{order:3;flex:0 0 60px}.hn .el{order:4;flex:0 0 58px}.hn .aff{order:5;flex:0 0 70px}.hn .sharp>.pr{order:6;flex:0 0 35px;grid-template-columns:1em 2ch}.hn .sl{order:7;flex:0 0 42px}.tb.hn .r{text-align:left}
+ .hn td:is(.atk,.aff){text-autospace:no-autospace}.hn td:is(.atk,.aff)::before{content:attr(data-l);margin-right:4px;font-weight:400;color:var(--mid)}
+ .hn .mon{order:8;margin-right:calc(16px - var(--cg))}.hn .sk{order:9;flex:1 1 0;color:var(--mid)}.hn .sk span{display:inline-block}.hn .sk span:not(:last-child){margin-right:12px}
+ .hn .r1 :is(.atk,.el,.aff,.sharp>.pr,.sl,.mon,.sk,.s5,.bub,.sp,.wave){margin-top:4px}
+ .hn :is(.s5,.bub,.sp,.wave){order:10;flex:0 0 100%;display:grid;grid-template-columns:80px minmax(0,1fr);color:var(--ink)}.hn :is(.s5,.bub,.sp,.wave)::before{content:attr(data-l);color:var(--mid)}.hn tbody:not(.open) :is(.s5,.bub,.sp,.wave){display:none}
+ .fd{display:flex;flex-direction:column;align-items:stretch;padding:0 var(--p) 16px}.fd>:first-child{order:1;padding:8px 0 0}.fd .kv{margin-top:-8px}.fd .kv>div{padding:0 0 4px;line-height:20px;grid-template-columns:80px minmax(0,1fr)}
+}
+@media (max-width:767px){.hn{--p:16px}}
