@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 依赖 data/ 结构化数据对象（通过 HH.init 注入）
+ * [OUTPUT]: 导出全局 HH / module.exports，提供搜索、条目详情、页面渲染与谱子墙排版算法
+ * [POS]: src/ 同构核心，构建期（build.mjs）与浏览器（src/app.js）共享同一套渲染与检索逻辑
+ * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
+ */
 /* 搜索和页面内容。构建时在 Node 里跑一遍，生成静态网页；浏览器里搜索、筛选时用的是同一套函数。
    数据全部来自 data/ 里的 JSON，这里不写死任何游戏数值。 */
 (function (root) {
@@ -71,16 +77,25 @@ function buildIndex() {
   return I;
 }
 // 从名字第 i 个字起，q 能不能被一路吃完：每个字可以打汉字、全拼、首字母；最后一个字的拼音可以没打完
-function py(s, i, q) {
-  if (!q) return true; if (i >= s.length) return false;
-  const c = s[i]; if (q[0] === c && py(s, i + 1, q.slice(1))) return true;
-  for (const r of D.pinyin[c] || []) {
-    if (q.startsWith(r) && py(s, i + 1, q.slice(r.length))) return true;
-    if (r.startsWith(q)) return true;
-    if (q[0] === r[0] && py(s, i + 1, q.slice(1))) return true;
-    if (/^[zcs]h/.test(r) && q.startsWith(r.slice(0, 2)) && py(s, i + 1, q.slice(2))) return true;
-  }
-  return false;
+function py(s, start, q) {
+  const sn = s.length, qn = q.length, seen = new Uint8Array((sn + 1) * (qn + 1));
+  return (function go(i, qi) {
+    if (qi >= qn) return true;
+    if (i >= sn) return false;
+    const key = i * (qn + 1) + qi;
+    if (seen[key]) return false;
+    seen[key] = 1;
+    const c = s[i], ch = q[qi];
+    if (ch === c && go(i + 1, qi + 1)) return true;
+    for (const r of D.pinyin[c] || []) {
+      const rl = r.length, rem = qn - qi;
+      if (rem >= rl && q.startsWith(r, qi) && go(i + 1, qi + rl)) return true;
+      if (rem <= rl && r.startsWith(q.slice(qi))) return true;
+      if (ch === r[0] && go(i + 1, qi + 1)) return true;
+      if (rl > 1 && r[1] === 'h' && (r[0] === 'z' || r[0] === 'c' || r[0] === 's') && rem >= 2 && ch === r[0] && q[qi + 1] === 'h' && go(i + 1, qi + 2)) return true;
+    }
+    return false;
+  })(start, 0);
 }
 function hit(s, q) {
   if (s === q) return 0; if (s.startsWith(q)) return 1; if (s.includes(q)) return 2;
@@ -93,8 +108,17 @@ C.search = (raw, max = 12) => {
   if (!terms.length) return [];
   const out = [];
   for (const x of INDEX) {
-    let sum = 0, why = ''; for (const q of terms) { let best = 99; for (const k of x.keys) { let n = hit(k.s, q) + k.k; if (k.head && n >= 2) n = 99; if (n < best) { best = n; why = k.why || ''; } } sum += best; }
-    if (sum < 90) out.push([sum + x.w, why ? { ...x, why } : x]);
+    let sum = 0, why = '', ok = true;
+    for (const q of terms) {
+      let best = 99, bw = '';
+      for (const k of x.keys) {
+        let n = hit(k.s, q) + k.k; if (k.head && n >= 2) n = 99;
+        if (n < best) { best = n; bw = k.why || ''; }
+      }
+      if (best >= 90) { ok = false; break; }
+      sum += best; if (bw) why = bw;
+    }
+    if (ok) out.push([sum + x.w, why ? { ...x, why } : x]);
   }
   return out.sort((a, b) => a[0] - b[0]).slice(0, max).map(o => o[1]);
 };
@@ -150,11 +174,18 @@ C.lay = (W, H, line, S, pitch) => {
       const L = q - p, want = L * Math.min(1, rest / room), next = kind.map(() => 0); let best = [], low = 1e9, n1 = 0;
       for (const i of todo) { if (n1 + S[i] / 2 > want) break; n1 += S[i]; next[kind.indexOf(S[i])]++; }
       // 每种宽度用几条：加起来接近这一段该放的，又尽量是排在最前面的那几条
-      (function go(i, left, o) {
-        if (i === kind.length) { const e = Math.abs(L - left - want) + sum(o.map((v, j) => Math.abs(v - next[j]))); if (e < low) { low = e; best = o; } return; }
-        for (let v = 0; v <= Q[i].length && v * kind[i] <= left; v++) go(i + 1, left - v * kind[i], [...o, v]);
-      })(0, L, []);
-      const put = best.flatMap((v, i) => Q[i].splice(0, v)).sort((a, b) => a - b), used = sum(put.map(i => S[i])), spare = L - used, more = put.map(() => 0); rest -= used; room -= L; todo = todo.filter(i => !put.includes(i));
+      const cur = new Array(kind.length).fill(0);
+      (function go(i, left) {
+        if (i === kind.length) {
+          let e = Math.abs(L - left - want); for (let j = 0; j < kind.length; j++) e += Math.abs(cur[j] - next[j]);
+          if (e < low) { low = e; best = cur.slice(); }
+          return;
+        }
+        const lim = Math.min(Q[i].length, Math.floor(left / kind[i]));
+        for (let v = 0; v <= lim; v++) { cur[i] = v; go(i + 1, left - v * kind[i]); }
+      })(0, L);
+      const put = best.flatMap((v, i) => Q[i].splice(0, v)).sort((a, b) => a - b), used = sum(put.map(i => S[i])), spare = L - used, more = put.map(() => 0); rest -= used; room -= L;
+      const putSet = new Set(put); todo = todo.filter(i => !putSet.has(i));
       if (put.length > 1) for (let j = 0; j < spare; j++) more[Math.floor((n * .618 + j / spare) % 1 * (put.length - 1))]++;   // 每行空在不同的地方，免得上下连成一条缝
       let c = put.length > 1 || !p ? p : q - used; put.forEach((i, j) => { at[i] = [row, c]; c += S[i] + more[j]; });
     });
@@ -189,7 +220,7 @@ const tier = l => l.tag || l.name.slice(-2);      // 档名。风压无效、风
 function facts(m, L) {
   const multi = L.length > 1, U = L.some(l => l.up) && m.id !== 'wave', T = L.some(l => l.t);
   const same = T && multi && L.every(l => String(l.t) === String(L[0].t));      // 几档时间都一样，合成一格写一遍
-  return `<table class="fx num${multi ? ' multi' : ''}${same ? ' same' : ''}"><thead><tr>${multi ? '<td></td>' : ''}<th scope="col"${U || T ? '' : ' class="vh"'}>效果</th>${U ? '<th scope="col" class="h2">叠加后</th>' : ''}${T ? T3.map((t, i) => `<th scope="col" class="r">${i ? '' : '<span class="over">持续秒数，首次＋叠加</span>'}${t}</th>`).join('') : ''}</tr></thead><tbody>${L.map((l, k) => `<tr>${multi ? `<th scope="row">${tier(l)}</th>` : ''}<td class="e"${U || T ? '' : ' colspan="5"'}>${eff(l.eff)}</td>${U ? `<td class="up"${l.up ? ' data-l="叠加后"' : ''}>${l.up ? eff(l.up) : ''}</td>` : ''}${T && !(same && k) ? `<td class="cap" aria-hidden="true">持续秒数，首次＋叠加</td>` + (l.t || ['', '', '']).map((t, i) => `<td class="r" data-l="${T3[i]}"${same ? ` rowspan="${L.length}"` : ''}>${sec(t)}</td>`).join('') : ''}</tr>`).join('')}</tbody></table>`;
+  return `<table class="fx num${multi ? ' multi' : ''}${same ? ' same' : ''}"><thead><tr>${multi ? '<td></td>' : ''}<th scope="col"${U || T ? '' : ' class="vh"'}>效果</th>${U ? '<th scope="col" class="h2">叠加后</th>' : ''}${T ? T3.map((t, i) => `<th scope="col" class="r">${i ? '' : '<span class="over">持续秒数，首次＋叠加</span>'}${t}</th>`).join('') : ''}</tr></thead><tbody>${L.map((l, k) => `<tr>${multi ? `<th scope="row">${tier(l)}</th>` : ''}<td class="e">${eff(l.eff)}</td>${U ? `<td class="up"${l.up ? ' data-l="叠加后"' : ''}>${l.up ? eff(l.up) : ''}</td>` : ''}${T && !(same && k) ? `<td class="cap" aria-hidden="true">持续秒数，首次＋叠加</td>` + (l.t || ['', '', '']).map((t, i) => `<td class="r" data-l="${T3[i]}"${same ? ` rowspan="${L.length}"` : ''}>${sec(t)}</td>`).join('') : ''}</tr>`).join('')}</tbody></table>`;
 }
 function ansMelody(m) {
   const L = [...m.lv].reverse(), wave = m.id === 'wave', multi = L.length > 1, mv = Object.values(MOVE).find(r => r.text === '@' + m.id);
@@ -212,8 +243,8 @@ function ansCombo(k) {
 // 最上面一行大字：要查的几个数，名目小、数字大
 const lead1 = R => `<dl class="top3 num">${R.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function ansHorn(h) {
-  return sheet(`<h2>${esc(h.zh)}</h2><p>${esc(h.mon)}</p>`, lead1([['攻击力', `<b>${h.atk}</b>`], ['属性', h.el ? h.el + (h.ev ? `<b>${h.ev}</b>` : '') : '无'], ['会心率', `<b>${h.aff}%</b>`], ['锋利度', `${sharp(h.s0)}${h.s5 && h.s5[1] != null ? `<small>匠5${NB}级 ${sharp(h.s5)}</small>` : ''}`]]), songList(h),
-    kv([['音色', h.c ? chips(h.c) + spaced(h.c) : ''], ['插槽', h.slots.map(x => SL[x]).join('')], ['武器技能', h.sk.map(x => x[0] + (x[1] || '')).join('、')], ['响玉', h.bub], ['响周波', h.wave || '无'], ['特殊演奏', /随/.test(h.sp) ? h.sp : h.sp + '之曲'], ['面板攻击力', Math.round(h.atk * 4.2)], ['其他', h.note]]));
+  return sheet(`<h2>${esc(h.zh)}</h2><p>${esc(h.mon)}</p>`, lead1([['攻击力', `<b>${h.atk}</b>`], ['属性', h.el ? esc(h.el) + (h.ev ? `<b>${h.ev}</b>` : '') : '无'], ['会心率', `<b>${h.aff}%</b>`], ['锋利度', `${sharp(h.s0)}${h.s5 && h.s5[1] != null ? `<small>匠5${NB}级 ${sharp(h.s5)}</small>` : ''}`]]), songList(h),
+    kv([['音色', h.c ? chips(h.c) + spaced(h.c) : ''], ['插槽', h.slots.map(x => SL[x]).join('')], ['武器技能', h.sk.map(x => esc(x[0]) + (x[1] || '')).join('、')], ['响玉', esc(h.bub)], ['响周波', esc(h.wave) || '无'], ['特殊演奏', /随/.test(h.sp) ? esc(h.sp) : esc(h.sp) + '之曲'], ['面板攻击力', Math.round(h.atk * 4.2)], ['其他', esc(h.note)]]));
 }
 const moveText = r => typeof r.text === 'string' ? D.notes[r.text.slice(1)] || [] : r.text || [];
 const dash = x => !x || x === '—' ? '' : hits(x);
@@ -259,7 +290,8 @@ C.melody = p => {
   const rows = R.map(({ m, l, L }) => {
     const d = l.doubt && (m.id !== 'wave' || L.some(x => WAVE.test(x.c))) && (l.name !== '耐力节约【长】' || L.some(x => x.c === '紫蓝黄'));
     const head = m.cat !== cat && !exact ? `<h2 class="grp">${CAT[cat = m.cat]}</h2>` : '';
-    const open = R.length === 1, id = `${m.id}${l.tag ? '-' + 'ABC'['小中大短长完'.indexOf(l.tag[0]) % 3] : ''}`;
+    const ti = l.tag ? '小中大短长完'.indexOf(l.tag[0]) : -1;
+    const open = R.length === 1, id = `${m.id}${l.tag ? '-' + (ti >= 0 ? 'ABC'[ti % 3] : l.tag) : ''}`;
     const X = exact && m.id === 'self' ? [{ ...L[0], n: L[0].n.filter(n => (n[0] === '白') === (exact[0] === '白')) }] : L;
     return `${head}<article class="row${open ? ' open' : ''}" id="${id}"><h3 class="c1"><button class="ex" aria-expanded="${open}">${CHEV}<span>${esc(l.name)}${d ? '<span class="q">存疑</span>' : ''}</span><span class="rt dim num">${m.id === 'self' ? '全部' : own([l])}</span></button></h3><p class="c2">${eff(l.eff)}</p><p class="c3">${l.up ? `<span class="lb">叠加后</span>${l.up === usual ? `<span class="dim">${up(l)}</span>` : up(l)}` : ''}</p><div class="c4">${times(l.t)}</div><ul class="c5">${cells(X, m.id === 'wave', !!exact)}</ul><div class="full"${open ? '' : ' hidden'}>${d ? doubt(l) : ''}${notesOf(m.id).map(t => `<p>${txt(t)}</p>`).join('')}</div></article>`;
   }).join('');
@@ -274,24 +306,25 @@ C.melody = p => {
 const NONE = '<p class="none">没有符合的内容</p>';
 
 /* ---------- 狩猎笛页 ---------- */
-const EL5 = ['火', '水', '雷', '冰', '龙'];
+const EL5 = ['火', '水', '雷', '冰', '龙'], ST3 = ['毒', '麻痹', '爆破'];
 // 字和数分两格对齐：火 300、白 70；没有数的，字横跨两格
-const pair = (a, b) => a ? `<span class="pr"><span>${a}</span>${b ? `<span>${b}</span>` : ''}</span>` : '';
+const pair = (a, b) => a ? `<span class="pr"><span>${esc(a)}</span>${b ? `<span>${esc(b)}</span>` : ''}</span>` : '';
 C.horns = p => {
   const f = {}; for (const k of ['el', 'bub', 'wave', 'sp', 'o']) f[k] = p.get(k) || '';
   const [ok, od] = f.o.split('.');
   const el = h => !f.el || (f.el === '无' ? !h.el && h.wave !== '随属性' : f.el === '异常' ? h.el && !EL5.includes(h.el) && h.el !== '五种属性' : h.el === f.el || (EL5.includes(f.el) && h.el === '五种属性'));
-  let R = D.horns.filter(h => el(h) && (!f.bub || h.bub === f.bub) && (!f.wave || h.wave === f.wave) && (!f.sp || h.sp === f.sp));
+  const wv = h => !f.wave || h.wave === f.wave || (EL5.includes(f.wave) && h.wave === '同武器属性') || (ST3.includes(f.wave) && h.wave === '同武器状态异常');
+  let R = D.horns.filter(h => el(h) && (!f.bub || h.bub === f.bub) && wv(h) && (!f.sp || h.sp === f.sp));
   const w = x => x ? (x[0] === '白' ? 1000 : 0) + (x[1] || 0) : 0, V = { atk: h => h.atk, ev: h => h.ev || 0, aff: h => h.aff, s0: h => w(h.s0), s5: h => w(h.s5) };
   if (V[ok]) R = [...R].sort((a, b) => (od === 'a' ? 1 : -1) * (V[ok](a) - V[ok](b)));
   const opt = (k, n, a) => `<select data-f="${k}" aria-label="${n}"><option value="">${n}</option>${a.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${v}"${f[k] === v ? ' selected' : ''}>${t}</option>`; }).join('')}</select>`;
   // 表头：一格里最多两个名目，和格子里的两行对着；能排序的是按钮
   const btn = (k, t) => `<button type="button" class="s${ok === k ? ' on' : ''}" data-o="${k}" aria-description="可排序">${t}</button>`;
   const th = (c, L) => { const on = L.some(([k]) => k && k === ok); return `<th scope="col" class="${c}"${on ? ` aria-sort="${od === 'a' ? 'ascending' : 'descending'}"` : ''}>${L.map(([k, t]) => k ? btn(k, t) : `<span>${t}</span>`).join('')}</th>`; };
-  const usual = most(D.horns.map(h => h.slots));
+  const usual = most(D.horns.map(h => String(h.slots)));
   // 一把两行：第一行黑字，第二行是灰的补充（来源、匠 5 级、响周波），技能一行一个；只有两把没有响周波，“无”写黑
   const body = R.map(h => { const open = R.length === 1;
-    return `<tbody class="g${open ? ' open' : ''}" id="${h.id}"><tr class="r1"><th scope="row"><button class="ex" aria-expanded="${open}">${CHEV}<span>${esc(h.zh)}</span></button><span class="mon dim">${esc(h.mon)}</span></th><td class="cc">${h.c ? chips(h.c) : ''}<span class="dim">${h.c ? spaced(h.c) : '随属性'}</span></td><td class="atk r num" data-l="攻击">${h.atk}</td><td class="el num">${pair(h.el, h.ev)}</td><td class="aff r num${h.aff ? '' : ' dim'}" data-l="会心">${h.aff}%</td><td class="sharp num">${pair(...h.s0)}${h.s5 ? `<span class="s5 dim" data-l="匠5${NB}级">${pair(...h.s5)}</span>` : ''}</td><td class="sl${String(h.slots) === usual ? ' dim' : ''}">${h.slots.map(x => SL[x]).join('')}</td><td class="sk">${h.sk.map(([n, v]) => `<span>${n}${v ? `<i>${v}</i>` : ''}</span>`).join(' ')}</td><td class="bub" data-l="响玉">${h.bub.replace('＆', '$&<wbr>')}</td><td class="pl"><span class="sp" data-l="特殊演奏">${h.sp}</span><span class="wave${h.wave ? ' dim' : ''}" data-l="响周波">${(h.wave || '无').replace('同武器', '$&<wbr>')}</span></td></tr><tr class="full"${open ? '' : ' hidden'}><td colspan="10"><div class="fd">${songList(h)}${kv([['面板攻击力', Math.round(h.atk * 4.2)], ['其他', esc(h.note)]])}</div></td></tr></tbody>`; }).join('');
+    return `<tbody class="g${open ? ' open' : ''}" id="${h.id}"><tr class="r1"><th scope="row"><button class="ex" aria-expanded="${open}">${CHEV}<span>${esc(h.zh)}</span></button><span class="mon dim">${esc(h.mon)}</span></th><td class="cc">${h.c ? chips(h.c) : ''}<span class="dim">${h.c ? spaced(h.c) : '随属性'}</span></td><td class="atk r num" data-l="攻击">${h.atk}</td><td class="el num">${pair(h.el, h.ev)}</td><td class="aff r num${h.aff ? '' : ' dim'}" data-l="会心">${h.aff}%</td><td class="sharp num">${pair(...h.s0)}${h.s5 ? `<span class="s5 dim" data-l="匠5${NB}级">${pair(...h.s5)}</span>` : ''}</td><td class="sl${String(h.slots) === usual ? ' dim' : ''}">${h.slots.map(x => SL[x]).join('')}</td><td class="sk">${h.sk.map(([n, v]) => `<span>${esc(n)}${v ? `<i>${v}</i>` : ''}</span>`).join(' ')}</td><td class="bub" data-l="响玉">${esc(h.bub).replace('＆', '$&<wbr>')}</td><td class="pl"><span class="sp" data-l="特殊演奏">${esc(h.sp)}</span><span class="wave${h.wave ? ' dim' : ''}" data-l="响周波">${(esc(h.wave) || '无').replace('同武器', '$&<wbr>')}</span></td></tr><tr class="full"${open ? '' : ' hidden'}><td colspan="10"><div class="fd">${songList(h)}${kv([['面板攻击力', Math.round(h.atk * 4.2)], ['其他', esc(h.note)]])}</div></td></tr></tbody>`; }).join('');
   return `<div class="ph"><h1>狩猎笛</h1><p class="num" role="status">${nb(R.length + '把')}</p></div>
   <div class="fb" id="fb">${opt('el', '属性', [...EL5.map(x => [x, x + '属性']), ['异常', '状态异常'], ['无', '无属性']])}${opt('bub', '响玉', D.bubbles.map(b => b.name))}${opt('wave', '响周波', ['打', '斩', '火', '水', '雷', '冰', '龙', '毒', '麻痹', '爆破'])}${opt('sp', '特殊演奏', ['抵消', '鸣响', '生命'].map(x => [x, x + '之曲']))}<button type="button" class="clr" id="clr"${Object.values(f).some(Boolean) ? '' : ' hidden'}>清除</button></div>
   ${R.length ? `<table class="tb hn"><caption class="vh">最终强化的狩猎笛和数值</caption><colgroup>${'<col>'.repeat(10)}</colgroup><thead><tr>${th('nm', [['', '名称'], ['', '来源']])}${th('cc', [['', '音色']])}${th('atk r', [['atk', '攻击']])}${th('el', [['ev', '属性']])}${th('aff r', [['aff', '会心']])}${th('sharp', [['s0', '锋利度'], ['s5', nb('匠5级')]])}${th('sl', [['', '插槽']])}${th('sk', [['', '武器技能']])}${th('bub', [['', '响玉']])}${th('pl', [['', '特殊演奏'], ['', '响周波']])}</tr></thead>${body}</table>` : NONE}`;
@@ -314,11 +347,11 @@ const say = s => txt(s).replace(/<kbd.*?<\/kbd>(＋<kbd.*?<\/kbd>)+/g, '<span cl
 C.moves = () => {
   const row = (r, g) => {
     const t = moveText(r), wave = g === 'wave', nm = nb(esc(r.name));
-    return `<tbody class="g" id="v-${r.id}"><tr class="r1"><th scope="row">${wave ? r.name.replace(/^(.+【)(.+)(】)$/, '<i class="vh">$1</i>$2<i class="vh">$3</i>') : nm}</th>`
-      + `<td class="in">${wave ? `<i class="vh">${nb(r.in)}</i>` : r.in && press(r.in)}${r.alt ? `<span class="alt">${r.alt.split('；').map(press).join('；')}</span>` : ''}</td>`
-      + `<td class="mv num">${amt(r.a)}${t.length && r.note ? ` <span class="rm">${nb(r.note)}</span>` : ''}</td>`
+    return `<tbody class="g" id="v-${r.id}"><tr class="r1"><th scope="row">${wave ? nm.replace(/^(.+【)(.+)(】)$/, '<i class="vh">$1</i>$2<i class="vh">$3</i>') : nm}</th>`
+      + `<td class="in">${wave ? `<i class="vh">${nb(esc(r.in))}</i>` : r.in && press(r.in)}${r.alt ? `<span class="alt">${r.alt.split('；').map(press).join('；')}</span>` : ''}</td>`
+      + `<td class="mv num">${amt(r.a)}${t.length && r.note ? ` <span class="rm">${nb(esc(r.note))}</span>` : ''}</td>`
       + `<td class="ko num">${minor(r.ko)}</td><td class="xh num">${minor(r.ex)}</td><td class="no">${stored(r.n)}</td>`
-      + (t.length ? `<td class="tg"><button type="button" class="ex" aria-expanded="false" aria-label="${nm}的说明">${CHEV}</button></td><td class="full" hidden>${t.map(x => `<p>${say(x)}</p>`).join('')}</td>` : `<td class="tg"></td><td class="tx">${nb(r.note)}</td>`) + '</tr></tbody>';
+      + (t.length ? `<td class="tg"><button type="button" class="ex" aria-expanded="false" aria-label="${nm}的说明">${CHEV}</button></td><td class="full" hidden>${t.map(x => `<p>${say(x)}</p>`).join('')}</td>` : `<td class="tg"></td><td class="tx">${nb(esc(r.note))}</td>`) + '</tr></tbody>';
   };
   const cat = (id, t, x = '') => `<tbody class="cat" id="${id}"><tr><th scope="colgroup">${t}</th>${x}</tr></tbody>`, th = (t, c) => `<th scope="col"${c ? ` class="${c}"` : ''}>${t}</th>`;
   const G = D.moves.groups, toc = [...G.map(g => ['s-' + g.id, g.name]), ['s-effect', '响玉效果']];
@@ -326,7 +359,7 @@ C.moves = () => {
   <div class="doc mvd"><nav class="toc" aria-label="本页目录">${toc.map(([i, t]) => `<a href="#${i}">${t}</a>`).join('')}</nav><div>
   <table class="tb mvt"><caption class="vh">招式、输入和动作值</caption><thead><tr>${th('招式') + th('输入', 'in') + th('动作值＋(冲击波)', 'mv') + th('昏厥', 'ko') + th('减气', 'xh') + th('音符', 'no') + th('展开', 'vh tg') + th('说明', 'vh')}</tr></thead>
   ${G.map(g => cat('s-' + g.id, g.name, g.id === 'wave' ? `<td class="n3" aria-hidden="true">${g.rows[0].in.split('／').map(x => `<span>${nb(x)}</span>`).join('')}</td>` : '') + g.rows.map(r => row(r, g.id)).join('')).join('')}</table>
-  <section class="sub"><h2 id="s-effect">响玉效果</h2><table class="tb be"><thead><tr>${th('效果') + th('数值') + th('区域颜色') + th('狩猎笛')}</tr></thead><tbody>${D.bubbles.map(b => `<tr class="r1"><th scope="row">${b.name}</th><td class="num">${eff(b.eff)}</td><td>${b.color}</td><td><a class="u" href="horns.html?bub=${encodeURIComponent(b.name)}">${nb(D.horns.filter(h => h.bub === b.name).length + '把')}</a></td></tr>`).join('')}</tbody></table></section>
+  <section class="sub"><h2 id="s-effect">响玉效果</h2><table class="tb be"><thead><tr>${th('效果') + th('数值') + th('区域颜色') + th('狩猎笛')}</tr></thead><tbody>${D.bubbles.map(b => `<tr class="r1"><th scope="row">${esc(b.name)}</th><td class="num">${eff(b.eff)}</td><td>${esc(b.color)}</td><td><a class="u" href="horns.html?bub=${encodeURIComponent(b.name)}">${nb(D.horns.filter(h => h.bub === b.name).length + '把')}</a></td></tr>`).join('')}</tbody></table></section>
   </div></div>`;
 };
 

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 依赖 data/*.json、src/core.js 与 dist/*.html
+ * [OUTPUT]: 校验静态页面、条目详情、链接、旧称、404 base 与搜索排序是否完整一致
+ * [POS]: checks/ 无浏览器静态核对脚本，同时在 GitHub Actions 部署前执行
+ * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
+ */
 // 不开浏览器：数据和生成的页面逐条对，链接都通，没有漏出来的 undefined，没有旧叫法
 import { readFileSync as rd, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -45,4 +51,9 @@ const base = decodeURI(new URL(F).pathname), has = P['404.html'].match(/<head>\s
 // 5 搜索：每首、每把、每招、每组音色，打全名都排第一；拼音首字母能找到
 for (const x of [...data.mel.map(m => ['m', m.id, m.name]), ...data.horns.map(h => ['h', h.id, h.zh]), ...data.combos.map(c => ['c', c.c, c.c]), ...data.moves.groups.flatMap(g => g.rows.map(r => ['v', r.id, r.name, r]))]) { if (typeof x[3]?.text === 'string') continue; const dup = HH.search(x[2], 99).filter(y => y.name === HH.name(x[0], x[1])); no(dup.length === 1, `搜“${x[2]}”有 ${dup.length} 条同名结果`); const r = HH.search(x[2]); no(r[0] && r[0].t === x[0] && r[0].id === x[1], `搜“${x[2]}”第一个是 ${r[0]?.name}`); const py = [...x[2]].map(c => (data.pinyin[c] || [''])[0][0] || '').join(''); if (py.length >= 3 && !/[a-z0-9]/i.test(x[2])) no(HH.search(py, 99).some(y => y.id === x[1]), `搜 ${py} 找不到 ${x[2]}`); }
 for (const m of data.mel) for (const o of [...m.old, ...m.alias, ...m.lv.map(l => l.name)]) no(HH.search(o).slice(0, 4).some(y => y.id === m.id), `搜“${o}”前四个里没有 ${m.name}：${HH.search(o).map(y => y.name)}`);
+// 技能、招式别名、机械笛别称的拼音首字母与多词技能归因
+for (const [q, id] of [['cdmr', 'g-galahad'], ['dry', 'white-rathalos'], ['psk', 'focus'], ['byd', 'onyx-attack'], ['yp', 'melody.html']]) no(HH.search(q, 20).some(y => y.id === id), `搜拼音 ${q} 找不到 ${id}`);
+no(HH.search('吹笛名人 锁刃', 10).every(y => y.why === '吹笛名人2'), '多词搜“吹笛名人 锁刃”丢了技能归因');
+no(HH.horns(new URLSearchParams('wave=火')).includes('omiltika-element'), '响周波筛火属性漏了太古音响（属性）');
+no(HH.horns(new URLSearchParams('wave=麻痹')).includes('omiltika-status'), '响周波筛麻痹漏了太古音响（状态异常）');
 console.log(bad.length ? [...new Set(bad)].join('\n') : `内容：${lines} 条谱子、${data.horns.length} 把笛、${ids.v.length} 招、${all.length} 份页面内容都对得上`); process.exitCode = bad.length ? 1 : 0;

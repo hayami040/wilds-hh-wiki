@@ -1,4 +1,3 @@
-.hn .full td{padding:0 0 20px 20px}
 /* 狩猎笛页：一把两行，第一行黑字，第二行灰字补充；表头也是两行，对着看。
    表格往两边各多出 24px，给箭头和底色用，文字仍然和页名对齐；筛选条跟着加宽，盖住从底下滚过去的两边 */
 .hn{table-layout:fixed;border-collapse:separate;border-spacing:0;width:calc(100% + 48px);margin:0 -24px}[data-page=horns] .fb{margin:0 -24px;padding-left:24px;padding-right:24px}

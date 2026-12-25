@@ -1,7 +1,14 @@
+/**
+ * [INPUT]: 依赖 window.DATA 与 src/core.js 暴露的全局 HH
+ * [OUTPUT]: 注册全站搜索（首页与浮层）、首页谱子墙排布、内页筛选排序、按键偏好与手机底栏交互
+ * [POS]: src/ 浏览器端唯一交互脚本，不负责首屏静态内容生成
+ * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
+ */
 /* 浏览器里的行为。每页的静态内容已经在网页里，这里只管搜索、筛选、展开和手机底栏。 */
 (function () {
 'use strict';
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 const H = HH.init(window.DATA), page = document.body.dataset.page, main = $('main');
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('hh-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('hh-' + k, JSON.stringify(v)); } catch { /* 存不了就只管这一次 */ } } };
 
@@ -30,12 +37,16 @@ function search() {
   const play = (N, wait) => { clearTimeout(later); if (wait) later = setTimeout(() => stage.set(N), wait); else stage.set(N); };
   // 放一条完整内容
   function show(x, wait) {
-    title(x);
+    clearTimeout(hov); title(x);
     const k = x.t + x.id; if (k === shown) return; shown = k;
     ans.innerHTML = HH.answer(x.t, x.id); play(seqOf(HH.stage(x.t, x.id)), wait);
   }
+  const preview = (x, wait) => {
+    if (opens(x)) show(x, wait);
+    else { clearTimeout(hov); shown = ''; title(); ans.innerHTML = HH.page(x.id); play([]); }
+  };
   function idle() {
-    done = all = false; asking();
+    clearTimeout(timer); clearTimeout(hov); done = all = false; asking();
     shown = ''; title(); ans.innerHTML = ''; play([]);      // 空着时露出大字和墙（HH.contents，在 build.mjs 里直接写进网页）
     const R = recent(); list = (R.length ? R : TRY).map(x => ({ ...x, name: HH.name(x.t, x.id) })); on = -1; paint(R.length ? '最近查过' : '试试'); say.textContent = '';
   }
@@ -58,7 +69,7 @@ function search() {
     const L = HH.search(v, 40);
     if (!L.length) { if (composing) return; list = []; paint(); shown = ''; title(); play([]); ans.innerHTML = `<p class="none">没有找到“${HH.esc(v)}”</p>`; say.textContent = '没有找到'; return; }
     list = HH.group(L); on = 0; const x = list[0]; paint();
-    if (opens(x)) show(x, 140); else { shown = ''; title(); ans.innerHTML = HH.page(x.id); play([]); }
+    preview(x, 140);
     say.textContent = `${L.length}个结果，当前是${x.name}`;
     // 手机上把搜索框顶到最上面，键盘上方留给结果
     if (here && touch.matches) { const y = $('.ask').getBoundingClientRect().top + scrollY; if (scrollY < y) scrollTo(0, y); }
@@ -74,7 +85,7 @@ function search() {
   function choose(i) { clearTimeout(timer); const x = list[i]; if (!x) return; if (!opens(x)) { location.href = HH.href(x); return; } commit(x); open(x); touch.matches ? q.blur() : q.select(); }
   // 电脑上点名单里的一条：名单留着，右边换成它，可以接着点下一条比较
   function pick(i) { const x = list[i]; if (!x || !opens(x) || narrow.matches || !res.classList.contains('two')) return choose(i); clearTimeout(timer); on = i; paint(); show(x); commit(x); say.textContent = x.name; }
-  function open(x) { q.value = HH.name(x.t, x.id); done = true; all = false; asking(); list = []; paint(); show(x); remember(x); say.textContent = q.value; }
+  function open(x) { clearTimeout(timer); clearTimeout(hov); q.value = HH.name(x.t, x.id); done = true; all = false; asking(); list = []; paint(); show(x); remember(x); if (d?.open) d.scrollTop = 0; say.textContent = q.value; }
   // 网址里写的是哪一条
   const item = p => { for (const t of 'mhvc') { const id = p.get(t); if (id && HH.name(t, id)) return { t, id }; } };
   function route() {
@@ -86,15 +97,16 @@ function search() {
     if (x) open(x); else if (!d.open) { q.value = ''; idle(); }
     if (!d.open) { d.autofocus = !!x; d.showModal(); } d.scrollTop = 0; x ? read() : (q.focus(), q.select());
   }
-  const read = () => { const h = $('h2', ans); h.tabIndex = -1; h.focus({ preventScroll: true }); };
+  const read = () => { const h = $('h2', ans); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); };
+  if (d) d.addEventListener('close', () => { clearTimeout(timer); clearTimeout(hov); clearTimeout(later); });
   q.addEventListener('compositionstart', () => { composing = true; });
   q.addEventListener('compositionend', () => { composing = false; typed(); });
   q.addEventListener('input', typed);
   q.addEventListener('keydown', e => {
     if (e.isComposing) return; const n = list.length;
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { e.preventDefault(); const c = seen(), lab = !!$('.lb', box); on += e.key === 'ArrowDown' ? 1 : -1; if (on < 0) on = c - 1; else if (on >= c) { if (c < n) all = true; else on = 0; } paint(lab ? $('.lb', box).textContent : ''); clearTimeout(timer); if (opens(list[on])) show(list[on], 140); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { e.preventDefault(); const c = seen(), lab = !!$('.lb', box); on += e.key === 'ArrowDown' ? 1 : -1; if (on < 0) on = c - 1; else if (on >= c) { if (c < n) all = true; else on = 0; } paint(lab ? $('.lb', box).textContent : ''); $('#o' + on, box)?.scrollIntoView({ block: 'nearest' }); clearTimeout(timer); preview(list[on], 140); }
     else if (e.key === 'Enter') { e.preventDefault(); if (n) choose(Math.max(0, on)); }
-    else if (e.key === 'Escape' && q.value) { q.value = ''; typed(); }
+    else if (e.key === 'Escape' && q.value) { e.preventDefault(); q.value = ''; typed(); }
   });
   // 查完一条以后再点进框里，整段选中，直接打下一个
   q.addEventListener('pointerdown', () => { fresh = document.activeElement !== q; });
@@ -127,7 +139,7 @@ function search() {
 function wall() {
   const I = $('.idle'), nav = $('.big', I), w = $('#wall'), g = w.firstElementChild, A = $$('a', g), S = A.map(a => +a.style.getPropertyValue('--s')), cap = $('.cap', w), pen = document.createElement('canvas').getContext('2d');
   const stacked = () => getComputedStyle(nav).flexDirection === 'column';   // 窄屏上大字叠成四行，什么时候叠写在 home.css 里
-  let V = A, hole = [], step = 40, base = $('.on', g), lit = base, wait = 0, gone = true;
+  let V = A, hole = [], step = 40, base = $('.on', g), lit = base, wait = 0, gone = true, lastW = 0, lastH = 0;
   // 一条谱子的音符占的范围，不算两边的空；大字真正有墨的范围，不算行高
   const box = a => { const Q = $$('svg', a), p = Q[0].getBoundingClientRect(); return { x: p.left, r: Q.at(-1).getBoundingClientRect().right, y: p.top, b: p.bottom }; };
   const ink = e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const m = pen.measureText(e.textContent), y = r.top + (r.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2; return { l: r.left - m.actualBoundingBoxLeft, r: r.left + m.actualBoundingBoxRight, t: y - m.actualBoundingBoxAscent, b: y + m.actualBoundingBoxDescent }; };
@@ -135,7 +147,7 @@ function wall() {
 
   // 排一遍：量这一块有多高、大字有多大，算位置，摆上去。again 是换一首亮
   function lay(again) {
-    if (!w.offsetWidth || document.body.classList.contains('asking')) return; I.style.setProperty('--at', I.offsetTop + 'px'); I.style.setProperty('--tall', I.offsetHeight + 'px'); const o = w.getBoundingClientRect(), up = stacked();
+    if (!w.offsetWidth || document.body.classList.contains('asking')) return; lastW = w.offsetWidth; lastH = w.offsetHeight; I.style.setProperty('--at', I.offsetTop + 'px'); I.style.setProperty('--tall', I.offsetHeight + 'px'); const o = w.getBoundingClientRect(), up = stacked();
     I.classList.add('set'); const L = $$('a', nav).map(a => { const n = a.lastElementChild.getBoundingClientRect(); return { y: a.getBoundingClientRect().top, b: [ink(a.firstElementChild), { l: n.left, r: n.right, t: n.top, b: n.bottom }] }; });
     const half = (Math.min(...L.map(x => x.b[0].t - x.y)) + Math.max(...L.map(x => x.b[0].b - x.y))) / 2, word = L.map(x => x.b.map(b => ({ l: b.l - o.left, r: b.r - o.left, t: b.t - x.y - half, b: b.b - x.y - half })));   // half：大字的中线离这一行顶边多远，四个名字用同一条
     const line = up ? word : [word.flat()], t = HH.lay(o.width, o.height, line, S, up && parseFloat(getComputedStyle($('strong', nav)).fontSize) * 1.14);
@@ -186,8 +198,9 @@ function wall() {
     e.preventDefault(); if (to) to.focus();
   });
   // 窗口变了、大字的字体到了，都重排一遍；收起来过，再出现时换一首
-  new ResizeObserver(() => { if (!w.offsetWidth) { gone = true; return; } if (document.body.classList.contains('asking')) return; lay(gone); gone = false; }).observe(w);
-  document.fonts.load('900 20px "HH Title"', '旋律').then(() => lay()); lay(true); gone = false; I.classList.remove('wait');
+  new ResizeObserver(() => { if (!w.offsetWidth) { gone = true; return; } if (document.body.classList.contains('asking')) return; if (!gone && w.offsetWidth === lastW && w.offsetHeight === lastH) return; lay(gone); gone = false; }).observe(w);
+  if (!document.fonts.check('900 20px "HH Title"', '旋律')) document.fonts.load('900 20px "HH Title"', '旋律').then(() => lay());
+  lay(true); gone = false; I.classList.remove('wait');
 }
 
 /* ---------- 旋律、狩猎笛、招式：筛选 ---------- */
@@ -204,7 +217,7 @@ function table() {
   main.addEventListener('change', e => { const f = e.target.dataset.f; if (f) go(s => s.set(f, e.target.value)); });
   main.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.c) go(s => { const S = new Set(HH.split(s.get('c'))); S.has(d.c) ? S.delete(d.c) : S.add(d.c); s.set('c', $$('[data-c]', main).map(x => x.dataset.c).filter(x => S.has(x)).join('')); });
+    if (d.c) go(s => { const S = new Set(HH.split(s.get('c'))); S.has(d.c) ? S.delete(d.c) : S.add(d.c); s.set('c', $$('#fb [data-c]', main).map(x => x.dataset.c).filter(x => S.has(x)).join('')); });
     else if (d.o) go(s => s.set('o', s.get('o') === d.o + '.d' ? d.o + '.a' : s.get('o') === d.o + '.a' ? '' : d.o + '.d'));
     else if (d.pad) { store.set('pad', d.pad); pad(d.pad); }
     else if (b.id === 'clr') go(s => { for (const k of [...s.keys()]) s.delete(k); });
@@ -212,7 +225,7 @@ function table() {
   });
   addEventListener('popstate', () => { st = new URLSearchParams(location.search); draw(); });
   if (st.size) draw(); else bar();
-  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  if (location.hash) document.getElementById(safeDecode(location.hash.slice(1)))?.scrollIntoView();
 }
 // 吸顶的筛选条有多高，表头和锚点就让开多少
 const bar = () => { const f = $('#fb'); document.documentElement.style.setProperty('--bar', f && getComputedStyle(f).position === 'sticky' ? f.offsetHeight + 'px' : '0px'); };
@@ -233,7 +246,7 @@ $$('dialog').forEach(d => {
   $('[data-close]', d).onclick = () => d.close();
   if (!('closedBy' in HTMLDialogElement.prototype)) d.addEventListener('click', e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); });
 });
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = document.getElementById(a.hash.slice(1)); if (!t) return; e.preventDefault(); $$('dialog[open]').forEach(d => d.close()); t.scrollIntoView(); });
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = document.getElementById(safeDecode(a.hash.slice(1))); if (!t) return; e.preventDefault(); $$('dialog[open]').forEach(d => d.close()); try { history.replaceState(null, '', a.hash); } catch { /* 本地文件或受限环境跳过 */ } t.scrollIntoView(); });
 
 search(); if (page === 'index') wall(); else if (VIEW[page]) table();
 spy();

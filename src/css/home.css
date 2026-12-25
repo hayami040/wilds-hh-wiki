@@ -12,7 +12,7 @@
 .opts{font-size:14px;line-height:24px}.opts [role=option]{cursor:pointer}.opts b{font-weight:400}.opts :is(.lb,.ty){font-size:12px;line-height:16px;color:var(--mid)}
 .opts.rec{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding-top:16px}.opts.rec [role=option]:hover{text-decoration:underline;text-underline-offset:.25em}
 /* 打了字、不止一条：左边名单带一句话，右边是当前这条的全文 */
-.ans{container-type:inline-size}.ans{padding-top:32px}.ans:empty{display:none}
+.ans{container-type:inline-size;padding-top:32px}.ans:empty{display:none}
 .two{display:grid;grid-template-columns:304px minmax(0,1fr);gap:0 48px}.two .opts{padding-top:24px}
 .two .opts [role=option]{padding:8px 12px;margin-left:-12px;border-radius:4px}.two .opts [role=option]:hover{background:var(--fill)}.two .opts [aria-selected=true]{background:var(--fill)}
 .two .opts b{display:block;font-size:16px}.two .opts [aria-selected=true] b{font-weight:600}.two .opts span{display:block;line-height:20px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

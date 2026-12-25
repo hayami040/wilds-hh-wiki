@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 依赖 checks/lib.mjs 与运行中的 dist/ 预览服务
+ * [OUTPUT]: 在真实无头 Chrome 中执行端到端搜索、浮层、谱子墙、筛选、排序与移动端交互测试
+ * [POS]: checks/ 交互行为回归测试，页面选择器集中在顶部的 AT 映射
+ * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
+ */
 // 真实操作：首页打字、输入法组字、键盘、鼠标、后退、手机、减少动态效果；内页的筛选、排序、展开；10 个真实问题
 import { F, enc, sleep, press, ins, ime, click, may, one, all, pool } from './lib.mjs';
 // 靠这些选择器在页面上找东西。页面结构变了只改这里；找不到的会报错写明是哪个，不会悄悄跳过
@@ -34,6 +40,7 @@ test('键盘和后退', 0, async p => {
   await p.eval('history.forward()'); await sleep(150); r = await st(p); ok('前进', r.h === '响周波', r.h); await press(p, 'Escape'); await sleep(60); r = await st(p); ok('Esc 清空，出现最近查过', r.q === '' && r.o[0] === '响周波' && r.o.includes('攻击力提升'), r.o.join());
   await ins(p, '耳栓'); await press(p, 'Enter'); await sleep(60); await p.eval('history.back()'); await sleep(150); r = await st(p); ok('清空后再查，后退还是上一条', r.h === '响周波', r.h); await press(p, 'Escape'); await press(p, 'ArrowDown'); await sleep(40); r = await st(p); ok('空着按 ↓ 走最近查过', r.on === r.o[0] && r.h === r.o[0], r.h + '|' + r.o);
   await p.goto(F + 'index.html?q=' + enc('耳栓'), 1400); r = await st(p); ok('?q= 链接能用', r.h === '听觉保护' && r.u === '?m=earplugs', r.u);
+  await p.goto(F, 60); await ins(p, '笛'); await sleep(60); await press(p, 'ArrowDown'); await sleep(40); const h1 = (await st(p)).h; await press(p, 'ArrowUp'); await sleep(40); r = await st(p); ok('方向键移到页面结果时同步更新右栏', !!h1 && r.on === '狩猎笛' && !r.h && /狩猎笛/.test(r.a) && r.g === '', JSON.stringify([h1, r.on, r.h, r.g, r.a.slice(0, 40)]));
 });
 test('鼠标', 0, async p => {
   await p.goto(F, 60); await ins(p, '攻击'); await sleep(50); await click(p, AT.nth(1)); let r = await st(p); ok('点名单里的一条：右边换成它，名单和打的字都还在', r.u === '?m=atkdef' && r.h === '攻击＆防御强化' && r.o.length > 9 && r.q === '攻击', r.u + r.h + r.o.length + r.q); await click(p, AT.clear); r = await st(p); ok('点 × 清除并留在框里', r.q === '' && r.f, r.q + r.f); await click(p, AT.nth(0)); r = await st(p); ok('点最近查过，看完整内容', /^\?m=/.test(r.u) && r.h && r.a.length > 40, r.u + r.a); await click(p, AT.logo); r = await st(p); ok('点站名回到开头', r.u === '' && r.q === '' && r.f, r.u + '|' + r.q);
