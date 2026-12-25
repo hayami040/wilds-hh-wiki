@@ -20,8 +20,8 @@ function find() {
   return app;
 }
 
-// 启动参数。blink-settings：没接鼠标的电脑（比如服务器）也当成接了。MacAppCodeSignClone：Mac 上每次启动都会给 Chrome 做一份替身，同时开几个会互相删，偶尔有一个起不来，关掉。no-sandbox：自动运行的服务器上、用管理员身份跑时，不加这个起不来
-const FLAGS = ['--headless=new', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb', '--disable-features=Translate,MacAppCodeSignClone', '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4', ...(process.env.CI || process.getuid?.() === 0 ? ['--no-sandbox'] : [])];
+// 启动参数。blink-settings：没接鼠标的电脑（比如服务器）也当成接了。MacAppCodeSignClone：Mac 上每次启动都会给 Chrome 做一份替身，同时开几个会互相删，偶尔有一个起不来，关掉。no-sandbox：自动运行的服务器上、用管理员身份跑时，不加这个起不来。三个 disable…background：窗口被别的窗口挡住时照样刷新画面，不然偶尔量到的是没重排的旧版面
+const FLAGS = ['--headless=new', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=Translate,MacAppCodeSignClone', '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4', ...(process.env.CI || process.getuid?.() === 0 ? ['--no-sandbox'] : [])];
 
 // 每个浏览器用一个临时的用户资料夹，关掉时删；脚本中途被停掉也删
 const open = new Set();
