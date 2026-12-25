@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 data/*.json、content/*.html、src/core.js、src/app.js、src/css/*.css、src/fonts/*
  * [OUTPUT]: 在 dist/ 生成全部静态页面、样式、脚本、字体、图标与 _headers
  * [POS]: 根目录零依赖静态站构建入口；校验数据完整性并复用 src/core.js 预渲染
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 生成 dist/：node build.mjs。没有任何依赖。数据在 data/，文章在 content/，样式和脚本在 src/
 import { readFileSync as rd, writeFileSync as wr, mkdirSync, readdirSync, statSync } from 'node:fs';

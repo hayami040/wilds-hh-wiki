@@ -19,5 +19,3 @@ build.mjs - 数据完整性校验、资源哈希与 dist/ 静态站生成
 LICENSE - 代码 MIT 许可证
 LICENSE-CONTENT.md - 文本（CC BY 4.0）、字体（OFL）与游戏数据版权边界
 </config>
-
-[PROTOCOL]: 变更时更新此文档，然后核对各模块 AGENTS.md

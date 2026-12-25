@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 build.mjs、scripts/serve.mjs 与 checks/{text,widths,flow}.mjs
  * [OUTPUT]: 执行完整构建与三项并发检查并输出汇总退出码
  * [POS]: checks/ 总入口，由 npm run check 调用
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 一条命令跑完全部检查：npm run check。先生成 dist/，再自己开一个预览，三项同时跑，最后汇总；有一项不过，退出码就不是 0
 // 想看放在子路径下会不会出错：BASE=/wilds-hh-wiki/ npm run check。想看操作的每一条：npm run check -- -v

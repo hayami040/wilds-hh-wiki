@@ -15,5 +15,3 @@
 - fonts/title.woff2: 思源宋体 900 字重子集字体，供大字标题与搜索框使用
 - fonts/title.txt: 字体子集包含的字符清单，供构建期缺字提醒比对
 - fonts/OFL.txt: SIL Open Font License 1.1 许可证文本
-
-[PROTOCOL]: 变更时更新此文档，然后检查 ../AGENTS.md

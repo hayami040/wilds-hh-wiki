@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 data/*.json、src/core.js 与 dist/*.html
  * [OUTPUT]: 校验静态页面、条目详情、链接、旧称、404 base 与搜索排序是否完整一致
  * [POS]: checks/ 无浏览器静态核对脚本，同时在 GitHub Actions 部署前执行
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 不开浏览器：数据和生成的页面逐条对，链接都通，没有漏出来的 undefined，没有旧叫法
 import { readFileSync as rd, readdirSync } from 'node:fs';

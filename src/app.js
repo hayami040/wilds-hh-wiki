@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 window.DATA 与 src/core.js 暴露的全局 HH
  * [OUTPUT]: 注册全站搜索（首页与浮层）、首页谱子墙排布、内页筛选排序、按键偏好与手机底栏交互
  * [POS]: src/ 浏览器端唯一交互脚本，不负责首屏静态内容生成
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 /* 浏览器里的行为。每页的静态内容已经在网页里，这里只管搜索、筛选、展开和手机底栏。 */
 (function () {
@@ -106,7 +105,7 @@ function search() {
     if (e.isComposing) return; const n = list.length;
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { e.preventDefault(); const c = seen(), lab = !!$('.lb', box); on += e.key === 'ArrowDown' ? 1 : -1; if (on < 0) on = c - 1; else if (on >= c) { if (c < n) all = true; else on = 0; } paint(lab ? $('.lb', box).textContent : ''); $('#o' + on, box)?.scrollIntoView({ block: 'nearest' }); clearTimeout(timer); preview(list[on], 140); }
     else if (e.key === 'Enter') { e.preventDefault(); if (n) choose(Math.max(0, on)); }
-    else if (e.key === 'Escape' && q.value) { e.preventDefault(); q.value = ''; typed(); }
+    else if (e.key === 'Escape' && q.value) { q.value = ''; typed(); }   // 不拦默认动作：内页的浮层按一次 Esc 就关
   });
   // 查完一条以后再点进框里，整段选中，直接打下一个
   q.addEventListener('pointerdown', () => { fresh = document.activeElement !== q; });

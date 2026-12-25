@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 data/ 结构化数据对象（通过 HH.init 注入）
  * [OUTPUT]: 导出全局 HH / module.exports，提供搜索、条目详情、页面渲染与谱子墙排版算法
  * [POS]: src/ 同构核心，构建期（build.mjs）与浏览器（src/app.js）共享同一套渲染与检索逻辑
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 /* 搜索和页面内容。构建时在 Node 里跑一遍，生成静态网页；浏览器里搜索、筛选时用的是同一套函数。
    数据全部来自 data/ 里的 JSON，这里不写死任何游戏数值。 */

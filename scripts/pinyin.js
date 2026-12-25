@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 data/ 下全部 JSON（melodies、horns、combos、moves、pages、alias）
  * [OUTPUT]: 生成 data/pinyin.json（搜索用汉字拼音映射表）
  * [POS]: scripts/ 拼音生成脚本，仅限 macOS（JXA）；新增可搜汉字时运行
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 生成 data/pinyin.json：名字里每个汉字的拼音，搜索用。加了新名字以后重跑一次（只在 Mac 上能跑，用系统自带的转写）：
 // osascript -l JavaScript scripts/pinyin.js "$PWD"

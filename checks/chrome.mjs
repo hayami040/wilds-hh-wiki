@@ -2,7 +2,6 @@
  * [INPUT]: 依赖本地 Chrome/Edge/Chromium 可执行文件与 Node child_process/fs
  * [OUTPUT]: 导出 launch 与 sleep，通过 CDP 管道提供无依赖无头浏览器控制
  * [POS]: checks/ 底层浏览器驱动，供 lib.mjs、widths.mjs、flow.mjs 调用
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 遥控一个没有窗口的 Chrome：检查和截图都用它。不装任何东西，电脑上有 Chrome、Edge 或 Chromium 就行。
 // 走的是 Chrome 自带的调试协议（CDP），用两根管道收发，一条消息一个 JSON，以 \0 结尾；不开端口，几个同时跑也不会撞。

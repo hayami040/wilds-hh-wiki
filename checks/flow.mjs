@@ -2,7 +2,6 @@
  * [INPUT]: 依赖 checks/lib.mjs 与运行中的 dist/ 预览服务
  * [OUTPUT]: 在真实无头 Chrome 中执行端到端搜索、浮层、谱子墙、筛选、排序与移动端交互测试
  * [POS]: checks/ 交互行为回归测试，页面选择器集中在顶部的 AT 映射
- * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 // 真实操作：首页打字、输入法组字、键盘、鼠标、后退、手机、减少动态效果；内页的筛选、排序、展开；10 个真实问题
 import { F, enc, sleep, press, ins, ime, click, may, one, all, pool } from './lib.mjs';
@@ -52,7 +51,7 @@ test('别的页就地搜索，不换页', 0, async p => {
   for (const f of ['melody', 'horns', 'moves', 'ascendance', '404']) {
     await p.goto(F + f + '.html', 80); await p.eval('scrollTo(0,300)'); await sleep(40); const a = await S(); await click(p, AT.search); let b = await S(); ok(f + '：点搜索就地打开，光标在框里，有灰字提示', !a.o && b.o && b.c === '框' && b.u === a.u && b.y === a.y && !/, 0\)$/.test(b.g), J([a, b]));
     await ins(p, '攻击'); await sleep(200); let r = await st(p); ok(f + '：打字出完整结果', r.h === '攻击力提升' && r.o.length > 9 && /武器攻击力/.test(r.a) && r.g === '力提升', r.h + r.o.length); await click(p, AT.nth(1)); r = await st(p); ok(f + '：点名单里的一条，换成它', r.h === '攻击＆防御强化', r.h);
-    await press(p, 'Escape'); await press(p, 'Escape'); await sleep(60); b = await S(); ok(f + '：Esc 关掉，还在原来的地方，网址没变', !b.o && b.u === a.u && b.y === a.y && b.c === '按钮', J([a, b]));
+    await press(p, 'Escape'); await sleep(60); b = await S(); ok(f + '：打了字按一次 Esc 就关掉，还在原来的地方，网址没变', !b.o && b.u === a.u && b.y === a.y && b.c === '按钮', J([a, b]));
   }
   await p.goto(F + 'horns.html', 80); await press(p, '/'); ok('按 / 也是就地打开', (await S()).o && (await S()).c === '框'); await ins(p, '耳栓'); await press(p, 'Enter'); await sleep(80); let r = await st(p); ok('回车看听觉保护', r.h === '听觉保护' && !r.o.length, r.h); await click(p, AT.horn); r = await st(p); const u = await S(); ok('在浮层里点笛名，还在浮层里', u.o && /horns\.html$/.test(u.u) && /攻击力/.test(r.a) && r.h !== '听觉保护', J(u) + r.h);
   await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 20, y: 700, button: 'left', clickCount: 1 }); await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 20, y: 700, button: 'left', clickCount: 1 }); await sleep(80); ok('点浮层外面就关掉', !(await S()).o); await click(p, AT.search); r = await st(p); ok('再打开是空的，名单换成最近查过', r.q === '' && r.o.includes('听觉保护'), r.q + r.o);
