@@ -62,6 +62,18 @@ test('首页搜索栏：有图标，灰字点了才出现', 0, async p => {
   const S = () => p.eval(`JSON.stringify([getComputedStyle(${one(AT.q)},'::placeholder').color,${one(AT.lens)}.getBoundingClientRect().width,document.activeElement===${one(AT.q)}])`).then(JSON.parse), no = c => /, 0\)$/.test(c);
   await p.goto(F, 200); const a = await S(); ok('平时有放大镜，没有灰字；光标在框里，能直接打', no(a[0]) && a[1] > 30 && a[2], a); await click(p, AT.line); const b = await S(); ok('点了搜索栏，灰字出现', !no(b[0]) && b[2], b); await p.eval('document.activeElement.blur()'); ok('离开以后又没有了', no((await S())[0])); await press(p, '/'); ok('按 / 过来也出现', !no((await S())[0]));
 });
+test('首页搜索栏：空着时光标和灰字同进同退，整条都能点', 0, async p => {
+  // f 焦点在不在框里，c 光标看不看得见，g 灰字看不看得见，q 框里的字，s 选中从哪到哪
+  const S = () => p.eval(`(()=>{const q=${one(AT.q)},see=c=>!/, 0\\)$/.test(c),f=document.activeElement===q;return JSON.stringify({f,c:f&&see(getComputedStyle(q).caretColor),g:!q.value&&see(getComputedStyle(q,'::placeholder').color),q:q.value,s:q.selectionStart+'-'+q.selectionEnd})})()`).then(JSON.parse), J = JSON.stringify;
+  const both = async n => { const r = await S(); ok(n + '：光标和灰字都在', r.f && r.c && r.g, J(r)); }, none = async n => { const r = await S(); ok(n + '：光标和灰字都不在，但能直接打', r.f && !r.c && !r.g, J(r)); };
+  // 点搜索栏右边的空白；按下和松手分开，中间也能看一眼。切走窗口没法在这里真做，照浏览器的顺序发两个事件：焦点还在框里，先 blur 再 focus
+  const at = async (...T) => { const [x, y] = await p.eval(`(()=>{const r=${one(AT.line)}.getBoundingClientRect();return[r.right-200,r.top+r.height/2]})()`); for (const type of T) await p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await sleep(60); }, blank = () => at('mousePressed', 'mouseReleased');
+  const away = () => p.eval(`for(const t of ['blur','focus'])${one(AT.q)}.dispatchEvent(new FocusEvent(t))`);
+  await p.goto(F, 200); await none('刚打开'); await away(); await none('刚打开，切走窗口再回来'); await press(p, '/'); await both('刚打开就按 /'); await away(); await both('切走窗口再回来'); await at('mousePressed'); await both('按住空白处不闪'); await at('mouseReleased');
+  await click(p, AT.logo); await none('点站名回到开头'); await ins(p, '耳'); await sleep(40); ok('打了字，光标就看得见', (await S()).c); await press(p, 'Escape'); await sleep(40); await both('Esc 清空'); await click(p, AT.logo); await ins(p, '耳'); await p.eval(`${one(AT.q)}.select();document.execCommand('delete')`); await sleep(40); await both('一个个删光');
+  await p.goto(F, 200); await p.eval(`${one(AT.lit)}.focus()`); await press(p, 'Escape'); await sleep(40); await both('在墙里按 Esc 回来');
+  await p.goto(F + 'index.html?m=earplugs', 200); await blank(); let r = await S(); ok('查完一条，点右边空白也整段选中', r.s === '0-4', J(r)); await blank(); r = await S(); ok('再点一次，光标到末尾', r.s === '4-4', J(r));
+});
 test('手机', 1, async p => {
   await p.goto(F, 80); let r = await st(p); ok('不自动弹键盘', !r.f, r.f); await click(p, AT.q, 1); await ins(p, '攻击'); await sleep(200); const e = await p.eval(`[${one(AT.line)},${one(AT.opts)},${one(AT.fx)}].map(e=>Math.round(e.getBoundingClientRect().top))`); ok('键盘弹着时，搜索框顶到最上面，效果在屏幕上半截', e[0] < 40 && e[2] < 340, e); await click(p, AT.nth(2), 1); await sleep(100); r = await st(p); ok('点名字后收起键盘看详情', r.h === '属性攻击力提升' && !r.f, r.h + '|' + r.f); await click(p, AT.q, 1); r = await st(p); ok('再点框整段选中', r.sel === r.q.length && r.sel > 0, r.sel);
   // 别的页：点图标，浮层盖在原来的页上，顶上露出一条；点“关闭”、点露出来的那条都能回来

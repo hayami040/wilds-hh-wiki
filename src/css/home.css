@@ -5,7 +5,7 @@
 /* 放大镜往左收一点，和底下那条线的左端对齐；高和字一样，竖直方向就居中了 */
 .line .lens{width:48px;height:64px;stroke-width:1.25;margin:0 8px 0 -6px}
 .band{display:flex;gap:4px;height:8px}.band i{flex:1;background:currentColor}.band .k-白{box-shadow:inset 0 0 0 .5px #555}.band .k-无{color:var(--ink)}
-.line input{field-sizing:content;flex:none;min-width:24px;max-width:100%;padding:0;border:0;outline:0;background:none;font-size:52px;line-height:64px;height:64px;font-weight:900}.line input::placeholder{color:#949494;opacity:1}[data-page=index] .line:not(.tip) input::placeholder{color:#0000}
+.line input{field-sizing:content;flex:none;min-width:24px;max-width:100%;padding:0;border:0;outline:0;background:none;font-size:52px;line-height:64px;height:64px;font-weight:900}.line input::placeholder{color:#949494;opacity:1}[data-page=index] .line:not(.tip) input:placeholder-shown{caret-color:#0000}[data-page=index] .line:not(.tip) input::placeholder{color:#0000}
 .gh{flex:0 1 auto;min-width:0;overflow:hidden;font-size:52px;line-height:64px;font-weight:900;color:#a9a9a9;white-space:nowrap}.gh.to{margin-left:32px}
 .line .x{margin:0 0 12px auto}.line .x svg.i{width:20px;height:20px}
 /* 空着时一行名字（最近查过、试试） */

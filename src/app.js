@@ -107,9 +107,11 @@ function search() {
     else if (e.key === 'Enter') { e.preventDefault(); if (n) choose(Math.max(0, on)); }
     else if (e.key === 'Escape' && q.value) { q.value = ''; typed(); }   // 不拦默认动作：内页的浮层按一次 Esc 就关
   });
-  // 查完一条以后再点进框里，整段选中，直接打下一个
-  q.addEventListener('pointerdown', () => { fresh = document.activeElement !== q; });
-  q.addEventListener('click', () => { if (fresh && done) q.select(); fresh = false; });
+  // 整条搜索栏都算框：点放大镜、灰字、右边的空白，和点在字上一样。按下时就进框，不等松手；不让浏览器先把光标收走再放回来，免得闪
+  row.addEventListener('pointerdown', () => { fresh = document.activeElement !== q; });
+  row.addEventListener('mousedown', e => { if (composing || e.target === q || e.target.closest('button')) return; e.preventDefault(); q.focus(); q.setSelectionRange(q.value.length, q.value.length); });
+  // 查完一条以后再点进来，整段选中，直接打下一个
+  row.addEventListener('click', () => { if (fresh && done) q.select(); fresh = false; });
   clr.addEventListener('click', () => { q.value = ''; typed(); q.focus(); });
   $('.ask').addEventListener('submit', e => e.preventDefault());
   box.addEventListener('pointerdown', e => e.preventDefault());
@@ -117,10 +119,14 @@ function search() {
   // 鼠标在哪条谱子上停一下，右端就放哪条；路过不算
   const line = (e, wait) => { clearTimeout(hov); const li = e.target.closest('[data-n]'); if (!li) return; hov = setTimeout(() => stage.set(li.dataset.n.split(',').map(c => ({ color: c, slot: HH.slotOf(c, HH.split(li.dataset.c)) }))), wait); };
   ans.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') line(e, 140); }); ans.addEventListener('pointerleave', () => clearTimeout(hov)); ans.addEventListener('click', e => line(e, 0));
-  // 框里的灰字提示平时不显示，点了搜索栏，或按 / 过来，才显示
-  row.addEventListener('click', () => row.classList.add('tip')); q.addEventListener('blur', () => row.classList.remove('tip'));
+  // 空着的时候，光标和灰字提示一起出现、一起消失，都看 .tip（样式在 home.css）。只有首页刚打开、或点站名回到开头时两样都不显示：
+  // 焦点已经在框里，直接打就行。点进来、按键进来、打过字再清空，都算在用，两样都显示
+  let inside = false; const tip = on => row.classList.toggle('tip', on);
+  q.addEventListener('focus', () => { if (!inside) tip(true); inside = true; });
+  q.addEventListener('blur', () => { if (document.activeElement === q) return; inside = false; tip(false); });   // 切到别的窗口时焦点还在框里，回来要和走的时候一样
+  row.addEventListener('click', () => tip(true)); q.addEventListener('input', () => tip(true));
   // 按 / 去搜索
-  document.addEventListener('keydown', e => { if (e.key !== '/' || e.isComposing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; e.preventDefault(); if (!here) return pop(); q.focus(); q.select(); row.classList.add('tip'); });
+  document.addEventListener('keydown', e => { const a = document.activeElement; if (e.key !== '/' || e.isComposing || (/INPUT|SELECT|TEXTAREA/.test(a.tagName) && (a !== q || q.value))) return; e.preventDefault(); if (!here) return pop(); q.focus(); q.select(); tip(true); });
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="index.html"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const u = a.getAttribute('href');
     if (!here) { const x = item(new URLSearchParams(u.split('?')[1])); if (x) { e.preventDefault(); pop(x); } return; }
@@ -128,7 +134,7 @@ function search() {
   });
   if (!here) { $('#fd').addEventListener('click', () => pop()); return; }
   addEventListener('popstate', route);
-  const focus = () => { if (matchMedia('(pointer:fine)').matches) q.focus({ preventScroll: true }); };
+  const focus = () => { if (!matchMedia('(pointer:fine)').matches) return; inside = true; tip(false); q.focus({ preventScroll: true }); };
   route(); if (!done) focus();
 }
 
