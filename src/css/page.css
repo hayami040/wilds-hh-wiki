@@ -3,7 +3,19 @@
 .fb{position:sticky;top:var(--top);z-index:10;background:var(--paper);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 0;font-size:14px;border-bottom:.5px solid var(--line)}
 .keys{display:flex;gap:4px;border:0;padding:0;min-width:0}.keys button{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:.5px solid var(--line);border-radius:4px}.keys button:nth-of-type(3){margin-left:12px}
 .keys [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.keys button:disabled{opacity:.3;cursor:default}
-.fb select{height:36px;padding:0 8px;border:.5px solid var(--line);border-radius:4px;background:var(--paper);max-width:200px}
+/* 筛选框：四个一样宽，都放得下四个字。只有响玉的选项更长，所以排在最后，选中后往右变宽，不挤别的框 */
+.fb select{appearance:none;field-sizing:content;height:36px;min-width:112px;padding:0 32px 0 12px;border:.5px solid var(--line);border-radius:4px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23161616' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") right 12px center/12px no-repeat;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}   /* Safari 要写 overflow 才出省略号 */
+.fb select:hover{background-color:var(--fill)}.fb select:focus-visible{outline-offset:-1px}
+/* 点开后的选项：用鼠标的电脑上是页面自己画的，字和框里的字左边对齐；触屏和不认这种写法的浏览器用系统自带的 */
+@media (hover:hover) and (pointer:fine){@supports (appearance:base-select){
+ .fb select,.fb select::picker(select){appearance:base-select}
+ .fb select::picker-icon{display:none}.fb select>button{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .fb select:open{border-color:var(--ink);outline:0}
+ .fb select::picker(select){margin:4px 0;padding:4px;border:.5px solid var(--mid);border-radius:8px;background:var(--paper);box-shadow:0 8px 32px rgb(0 0 0/.12)}
+ .fb option{display:flex;align-items:center;gap:16px;min-height:32px;padding:0 8px;border-radius:4px;white-space:nowrap;cursor:pointer}
+ .fb option:is(:hover,:focus-visible){outline:0;background:var(--fill)}
+ .fb option::checkmark{order:1;margin-left:auto;content:"";width:12px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23161616' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6.5 2.7 2.7L10 3.5'/%3E%3C/svg%3E") center/12px no-repeat}
+}}
 .clr{height:36px;padding:0 12px;border-radius:4px;background:var(--fill)}.clr[hidden]{display:none}
 .seg{display:flex;padding:4px;border-radius:8px;background:var(--fill)}.seg button{height:28px;padding:0 12px;border-radius:4px}.seg [aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 .5px var(--mid)}
 .ex{display:inline-flex;align-items:flex-start;gap:8px;text-align:left;font-weight:600}.ex>span{align-self:baseline}.ex .chev{margin-top:.4em}.ex .q{margin-left:8px}.chev{width:12px!important;height:12px!important;transition:transform .15s ease-out}.ex[aria-expanded=true] .chev{transform:rotate(90deg)}

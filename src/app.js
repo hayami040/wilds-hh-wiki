@@ -126,7 +126,7 @@ function search() {
   q.addEventListener('blur', () => { if (document.activeElement === q) return; inside = false; tip(false); });   // 切到别的窗口时焦点还在框里，回来要和走的时候一样
   row.addEventListener('click', () => tip(true)); q.addEventListener('input', () => tip(true));
   // 按 / 去搜索
-  document.addEventListener('keydown', e => { const a = document.activeElement; if (e.key !== '/' || e.isComposing || (/INPUT|SELECT|TEXTAREA/.test(a.tagName) && (a !== q || q.value))) return; e.preventDefault(); if (!here) return pop(); q.focus(); q.select(); tip(true); });
+  document.addEventListener('keydown', e => { const a = document.activeElement; if (e.key !== '/' || e.isComposing || (/INPUT|SELECT|OPTION|TEXTAREA/.test(a.tagName) && (a !== q || q.value))) return; e.preventDefault(); if (!here) return pop(); q.focus(); q.select(); tip(true); });
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="index.html"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const u = a.getAttribute('href');
     if (!here) { const x = item(new URLSearchParams(u.split('?')[1])); if (x) { e.preventDefault(); pop(x); } return; }
@@ -212,9 +212,11 @@ function wall() {
 const VIEW = { melody: H.melody, horns: H.horns, moves: H.moves };
 function table() {
   const wrap = $('.wrap', main); let st = new URLSearchParams(location.search);
+  // 选项由页面自己画的时候，去掉 label，第一条才显示“全部”；用系统菜单时把名目写进去，不靠浏览器认不认 label，不然框上只剩“全部”两个字
+  const plain = () => $$('.fb option[label]', wrap).forEach(o => { if (getComputedStyle(o.parentNode).appearance === 'base-select') o.removeAttribute('label'); else o.text = o.label; });
   const draw = () => {
-    const a = document.activeElement, id = a && a.id, key = a && ['c', 'f', 'o'].map(k => a.dataset && a.dataset[k] != null && `[data-${k}="${a.dataset[k]}"]`).find(Boolean);
-    wrap.innerHTML = VIEW[page](st); pad(document.documentElement.dataset.pad); bar();
+    const at = document.activeElement, a = at?.closest('select') || at, id = a && a.id, key = a && ['c', 'f', 'o'].map(k => a.dataset && a.dataset[k] != null && `[data-${k}="${a.dataset[k]}"]`).find(Boolean);
+    wrap.innerHTML = VIEW[page](st); plain(); pad(document.documentElement.dataset.pad); bar();
     const n = (id && document.getElementById(id)) || (key && $(key, wrap)); if (n) n.focus({ preventScroll: true });
     spy();
   };
@@ -229,7 +231,7 @@ function table() {
     else if (b.classList.contains('ex')) { const r = b.closest('.row,tbody'), f = $('.full', r), o = f.hidden; f.hidden = !o; r.classList.toggle('open', o); b.setAttribute('aria-expanded', o); }
   });
   addEventListener('popstate', () => { st = new URLSearchParams(location.search); draw(); });
-  if (st.size) draw(); else bar();
+  if (st.size) draw(); else { plain(); bar(); }
   if (location.hash) document.getElementById(safeDecode(location.hash.slice(1)))?.scrollIntoView();
 }
 // 吸顶的筛选条有多高，表头和锚点就让开多少

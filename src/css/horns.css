@@ -1,6 +1,6 @@
 /* 狩猎笛页：一把两行，第一行黑字，第二行灰字补充；表头也是两行，对着看。
    表格往两边各多出 24px，给箭头和底色用，文字仍然和页名对齐；筛选条跟着加宽，盖住从底下滚过去的两边 */
-.hn{table-layout:fixed;border-collapse:separate;border-spacing:0;width:calc(100% + 48px);margin:0 -24px}[data-page=horns] .fb{margin:0 -24px;padding-left:24px;padding-right:24px}
+.hn{table-layout:fixed;border-collapse:separate;border-spacing:0;width:calc(100% + 48px);margin:0 -24px}[data-page=horns] .fb{margin:0 -24px;padding-left:24px;padding-right:24px;column-gap:8px}
 .hn col:nth-child(1){width:208px}.hn col:nth-child(2){width:156px}.hn col:nth-child(3){width:44px}.hn col:nth-child(4){width:80px}.hn col:nth-child(5){width:56px}.hn col:nth-child(6){width:64px}.hn col:nth-child(7){width:64px}.hn col:nth-child(8){width:132px}.hn col:nth-child(9){width:172px}.hn col:nth-child(10){width:112px}
 /* 往上收 1px：筛选条的高是 60.5，取整以后中间会漏半像素。下沿的线画在格子上：Safari 不画 thead 的阴影；边框要分开算（上面的 separate），Chrome 才画格子的 */
 .hn thead{top:calc(var(--top) + var(--bar) - 1px);box-shadow:none}.hn thead th{box-shadow:0 .5px 0 var(--line)}

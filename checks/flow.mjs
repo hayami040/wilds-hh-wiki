@@ -15,8 +15,8 @@ const AT = {
   ans: '#ans', name: '#ans h2', fx: '.fx .e', score: '.ls [data-n]', horn: '.ls .wh a', song: '.sg a', band: '.band i', idle: '.idle', words: '.big a', toMelody: '.big a[href="melody.html"]', tune: '#wall a', lit: '#wall .on', cap: '#wall .cap', nav: '.nav',
   // 旋律页：音色按钮、清除、有几首、每一行、点开的行、展开按钮、这组音色有哪些笛
   color: c => `[data-c="${c}"]`, reset: '#clr', count: '.ph p', row: '.row', rowOpen: '.row.open', rowMore: '.row .ex', combo: '.for',
-  // 狩猎笛页：笛名、攻击、按攻击排序的按钮、正在排序的那列、选响周波、展开按钮、展开后的旋律
-  hName: '.hn tbody th .ex span', hAtk: '.hn td[data-l=攻击]', byAtk: '[data-o=atk]', sorted: '[aria-sort]', byWave: '[data-f=wave]', hMore: '.hn .ex', hSongs: '.g.open .sg li',
+  // 狩猎笛页：笛名、攻击、按攻击排序的按钮、正在排序的那列、选响周波、展开按钮、展开后的旋律；四个筛选框、其中一个、它的第几个选项
+  hName: '.hn tbody th .ex span', hAtk: '.hn td[data-l=攻击]', byAtk: '[data-o=atk]', sorted: '[aria-sort]', byWave: '[data-f=wave]', hMore: '.hn .ex', hSongs: '.g.open .sg li', picks: '#fb select', pick: k => `[data-f=${k}]`, item: (k, i) => `[data-f=${k}] option:nth-of-type(${i})`,
   // 招式页：换按键、有按键的一招、目录里的响玉效果、响玉效果那一节；右上角的搜索、它打开的浮层、搜索栏里的放大镜；旋律页表里的笛名
   search: '.find', seek: '#sd', lens: '.line .lens', rowHorn: '.c5 .wh a', pad: k => `[data-pad=${k}]`, key: '#v-left .in .k', toBub: '.toc a[href="#s-effect"]', bub: '#s-effect',
 };
@@ -138,6 +138,18 @@ test('狩猎笛页', 0, async p => {
   const S = () => p.eval(`JSON.stringify({u:decodeURIComponent(location.search),n:${all(AT.hName)}.map(x=>x.textContent),a:${all(AT.hAtk)}.map(x=>+x.textContent),s:${may(AT.sorted)}?.getAttribute('aria-sort')||''})`).then(JSON.parse);
   await p.goto(F + 'horns.html', 80); await click(p, AT.byAtk); let r = await S(); ok('按攻击从大到小', r.s === 'descending' && r.a.every((x, i) => !i || r.a[i - 1] >= x) && r.a.length === 31, r.a.join()); await click(p, AT.byAtk); r = await S(); ok('再点从小到大', r.s === 'ascending' && r.a.every((x, i) => !i || r.a[i - 1] <= x)); await click(p, AT.byAtk); r = await S(); ok('第三下回到原来的顺序', !r.s && !r.u, r.u);
   await p.eval(`(()=>{const s=${one(AT.byWave)};s.value='麻痹';s.dispatchEvent(new Event('change',{bubbles:true}))})()`); r = await S(); ok('响周波选麻痹', r.n.length >= 1 && r.u === '?wave=麻痹', r.n.join()); await p.goto(F + 'horns.html?el=' + enc('火'), 80); r = await S(); ok('网址带筛选能直接打开', r.n.length > 1 && r.n.length < 31, r.n.length); await p.goto(F + 'horns.html', 60); await p.eval(`${one(AT.hMore)}.focus()`); await press(p, 'Enter'); await sleep(50); ok('键盘回车展开一把', (await p.eval(`${all(AT.hSongs)}.length`)) >= 4);
+});
+test('狩猎笛页的筛选框', 0, async p => {
+  const S = () => p.eval(`JSON.stringify((()=>{const L=${all(AT.picks)},a=document.activeElement;return {x:L.map(e=>Math.round(e.getBoundingClientRect().x)),w:L.map(e=>Math.round(e.getBoundingClientRect().width)),h:document.querySelector('#fb').offsetHeight,t:L.map(e=>e.querySelector('button').textContent),o:L.map(e=>e.matches(':open')).indexOf(true),f:a.dataset.f||a.tagName,ring:a.matches(':focus-visible'),u:decodeURIComponent(location.search),d:!!document.querySelector('dialog[open]')}})())`).then(JSON.parse), J = JSON.stringify;
+  await p.goto(F + 'horns.html', 80); const a = await S(); ok('四个框一样宽', new Set(a.w).size === 1, a.w.join()); ok('第一条写“全部”，不重复名目', await p.eval(`${all(AT.picks)}.every(e=>{const o=e.options[0];return o.text==='全部'&&!o.hasAttribute('label')})`));
+  await click(p, AT.pick('bub')); let r = await S(); ok('点一下打开', r.o === 3, J(r)); await click(p, AT.item('bub', 7)); r = await S(); ok('点最长的一条：选中、关上、焦点回到框上、没有焦点圈', r.u === '?bub=状态异常＆属性异常无效' && r.t[3] === '状态异常＆属性异常无效' && r.o < 0 && r.f === 'bub' && !r.ring, J(r)); ok('变宽时前三个框不动，筛选条不变高', r.x.join() === a.x.join() && r.w.slice(0, 3).join() === a.w.slice(0, 3).join() && r.h === a.h, J([a, r]));
+  await click(p, AT.pick('bub')); await click(p, AT.item('bub', 1)); r = await S(); ok('选“全部”就取消', !r.u && r.t[3] === '响玉', J(r));
+  await p.eval(`${one(AT.pick('el'))}.focus()`); await press(p, ' '); await sleep(80); r = await S(); ok('空格打开', r.o === 0, J(r)); await press(p, '/'); await sleep(60); ok('选项开着时按 / 不弹搜索', !(await S()).d); await press(p, 'ArrowDown'); await press(p, 'Enter'); await sleep(80); r = await S(); ok('方向键加回车选中，焦点还在框上', r.u === '?el=火' && r.t[0] === '火属性' && r.f === 'el' && r.o < 0, J(r)); await press(p, ' '); await sleep(60); await press(p, 'ArrowDown'); await press(p, 'Escape'); await sleep(60); r = await S(); ok('Esc 关上，不改选择', r.o < 0 && r.u === '?el=火' && r.f === 'el', J(r));
+});
+test('手机上的筛选框', 1, async p => {
+  const S = () => p.eval(`JSON.stringify(${all(AT.picks)}.map(e=>{const b=e.getBoundingClientRect();return [Math.round(b.x),Math.round(b.y),Math.round(b.width),b.height,getComputedStyle(e).appearance,e.selectedOptions[0].text]}))`).then(JSON.parse);
+  await p.goto(F + 'horns.html', 80); const a = await S(); await p.goto(F + 'horns.html?bub=' + enc('状态异常＆属性异常无效'), 80); const b = await S();
+  ok('手机上两行两列、一样大，选了长的也不变', new Set(a.map(x => x[2] + 'x' + x[3])).size === 1 && new Set(a.map(x => x[1])).size === 2 && a.every((x, i) => x.slice(0, 4).join() === b[i].slice(0, 4).join()), JSON.stringify([a, b])); ok('手机上用系统菜单，没选时框上写名目', a.every(x => x[4] === 'none') && a.map(x => x[5]).join() === '属性,响周波,特殊演奏,响玉', JSON.stringify(a));
 });
 test('招式页', 0, async p => {
   await p.goto(F + 'moves.html', 80); await click(p, AT.pad('xb')); const k = () => p.eval(`${all(AT.key)}.map(x=>x.innerText).join()`); ok('换成 Xbox 按键', /^Y/.test(await k()), await k()); await p.goto(F + 'moves.html', 80); ok('按键记得住', /^Y/.test(await k())); await click(p, AT.pad('ps')); ok('换回来', /^△/.test(await k())); await click(p, AT.toBub); await sleep(200); const y = await p.eval(`${one(AT.bub)}.getBoundingClientRect().top`); ok('目录跳转不被顶栏挡住', y > 100 && y < 900, y);
